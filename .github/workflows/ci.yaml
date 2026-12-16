@@ -32,10 +32,14 @@ jobs:
           helm template ci dist/redmine-*.tgz -f examples/minimal.yaml >/dev/null
       - name: Validate built-in Kubernetes resources
         run: |
-          curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz -o kube.tar.gz
+          curl --connect-timeout 10 --max-time 40 --retry 3 --retry-all-errors -fsSL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz -o kube.tar.gz
           echo '9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883  kube.tar.gz' | sha256sum -c -
           tar xzf kube.tar.gz kubeconform
-          ./kubeconform -strict -summary -kubernetes-version 1.32.0 dist/*.yaml
+          for try in 1 2 3; do
+            if timeout 60s ./kubeconform -strict -summary -kubernetes-version 1.32.0 dist/*.yaml; then exit 0; fi
+            sleep "$((try * 3))"
+          done
+          exit 1
   integration:
     needs: verify
     runs-on: ubuntu-latest
