@@ -1,0 +1,12 @@
+{{- if .Values.restore.enabled }}
+Recovery only. Inspect Job {{ include "redmine.fullname" . }}-restore before connecting any client.
+{{- else }}
+Inspect the Redmine web pods in {{ .Release.Namespace }} and log in using the administrator credentials.
+kubectl -n {{ .Release.Namespace }} port-forward service/{{ include "redmine.fullname" . }} 8080:{{ .Values.service.port }}
+{{- if or (eq .Values.bootstrap.mode "disabled") (not .Values.bootstrap.initializeAdmin) }}
+WARNING! Ensure the factory password has been replaced before exposing Redmine.
+{{- end }}
+{{- if not .Values.persistence.enabled }}
+WARNING! Attachments are ephemeral.
+{{- end }}
+{{- end }}

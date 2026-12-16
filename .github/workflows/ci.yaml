@@ -1,0 +1,51 @@
+name: Verify Redmine
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v3.22.2
+      - name: Check helpers and workflows
+        run: |
+          python3 -m pip install PyYAML jsonschema
+          for file in charts/redmine/files/*.rb; do ruby -c "$file"; done
+          python3 -m unittest discover -s tests -v
+      - name: Lint, render and package
+        run: |
+          helm lint --strict charts/redmine -f examples/minimal.yaml
+          helm lint --strict charts/redmine -f examples/production.yaml -f examples/keycloak.yaml -f examples/integrations.yaml
+          python3 tests/render.py
+          helm package charts/redmine -d dist
+          helm template ci dist/redmine-*.tgz -f examples/minimal.yaml >/dev/null
+      - name: Validate built-in Kubernetes resources
+        run: |
+          curl -fsSL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz -o kube.tar.gz
+          echo '9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883  kube.tar.gz' | sha256sum -c -
+          tar xzf kube.tar.gz kubeconform
+          ./kubeconform -strict -summary -kubernetes-version 1.32.0 dist/*.yaml
+  integration:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v3.22.2
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+      - run: bash tests/kind.sh

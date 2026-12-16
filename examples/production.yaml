@@ -1,0 +1,54 @@
+# Edit service names, TLS Secret and StorageClass for the target cluster.
+replicaCount: 2
+database:
+  host: pg-primary.database.svc.cluster.local
+  sslMode: verify-full
+secrets:
+  existingSecret: redmine-credentials
+configuration:
+  customCAConfigMap: redmine-ca
+persistence:
+  storageClass: cephfs
+  accessModes: [ReadWriteMany]
+  size: 50Gi
+bootstrap:
+  settings:
+    app_title: Team Redmine
+    host_name: redmine.example.org
+    protocol: https
+    default_language: ru
+    login_required: "1"
+    self_registration: "0"
+    rest_api_enabled: "1"
+ingress:
+  enabled: true
+  className: traefik
+  hosts:
+    - host: redmine.example.org
+      paths: [{path: /, pathType: Prefix}]
+  tls:
+    - secretName: redmine-tls
+      hosts: [redmine.example.org]
+networkPolicy:
+  enabled: true
+  from:
+    - namespaceSelector:
+        matchLabels: {kubernetes.io/metadata.name: kube-system}
+  metricsFrom:
+    - namespaceSelector:
+        matchLabels: {kubernetes.io/metadata.name: cattle-monitoring-system}
+podDisruptionBudget: {enabled: true, minAvailable: 1}
+autoscaling: {enabled: true, minReplicas: 2, maxReplicas: 5}
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/instance: redmine
+        app.kubernetes.io/component: web
+monitoring:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    labels: {release: rancher-monitoring}

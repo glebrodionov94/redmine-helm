@@ -1,0 +1,24 @@
+# Overlay on production.yaml. All credentials live in separate existing Secrets.
+ldap:
+  enabled: true
+  host: directory.example.org
+  baseDN: DC=example,DC=org
+  loginAttribute: sAMAccountName
+  existingSecret: redmine-ldap
+smtp:
+  enabled: true
+  host: mail.example.org
+  domain: example.org
+  existingSecret: redmine-smtp
+maintenance:
+  imap:
+    enabled: true
+    host: mail.example.org
+    existingSecret: redmine-imap
+    project: support
+  scm: {enabled: true}
+backup:
+  enabled: true
+  bucket: redmine-backups
+  endpoint: https://rgw.example.org
+  existingSecret: redmine-backup

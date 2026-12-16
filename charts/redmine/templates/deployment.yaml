@@ -1,0 +1,32 @@
+{{- if not .Values.restore.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "redmine.fullname" . }}
+  labels:
+    {{- include "redmine.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  strategy:
+    {{- if eq .Values.strategy "Auto" }}
+    type: {{ ternary "Recreate" "RollingUpdate" (and .Values.persistence.enabled (not (has "ReadWriteMany" .Values.persistence.accessModes))) }}
+    {{- else }}
+    type: {{ .Values.strategy }}
+    {{- end }}
+  selector:
+    matchLabels:
+      {{- include "redmine.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "redmine.selectorLabels" . | nindent 8 }}
+      annotations:
+        redmine.io/config-hash: {{ toJson .Values | sha256sum | quote }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- include "redmine.app" (dict "root" . "role" "web") | nindent 6 }}
+{{- end }}

@@ -1,0 +1,195 @@
+image:
+  repository: docker.io/library/redmine
+  tag: 6.1.7-trixie
+  digest: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+helpers:
+  # Full Python includes git. Only needed with downloaded extensions.
+  python: docker.io/library/python:3.13-trixie
+  metrics: docker.io/library/python:3.13-slim-trixie
+  aws: public.ecr.aws/aws-cli/aws-cli:2.27.49
+  oras: ghcr.io/oras-project/oras:v1.3.0
+  postgres: docker.io/library/postgres:17-trixie
+nameOverride: ""
+fullnameOverride: ""
+replicaCount: 1
+# Set to Recreate for schema changes after stopping old writers.
+strategy: Auto
+database:
+  type: postgresql
+  host: ""
+  port: 0 # choose 5432, 3306 or 1433 from the engine
+  name: redmine
+  username: redmine
+  encoding: ""
+  pool: 10
+  sslMode: "" # libpq, PostgreSQL only
+  migrations:
+    enabled: true
+    plugins: true
+    backoffLimit: 1
+    activeDeadlineSeconds: 1200
+secrets:
+  existingSecret: ""
+  databasePasswordKey: database-password
+  secretKeyBaseKey: secret-key-base
+  adminPasswordKey: admin-password
+configuration:
+  existingConfigMap: "" # configuration.yml
+  existingSecret: "" # configuration.yml
+  customCAConfigMap: "" # ca.crt
+  extraEnv: []
+  revision: "" # bump after an external Secret or ConfigMap change
+smtp:
+  enabled: false
+  host: ""
+  port: 587
+  domain: ""
+  authentication: login
+  existingSecret: "" # username, password
+extensions:
+  plugins: []
+  themes: []
+  # Private Git over HTTPS uses username and password from the item secret.
+  # Each OCI URL identifies a repository. sha256 identifies its archive blob.
+  maxBytes: 268435456
+  storageLimit: 2Gi
+  s3:
+    region: us-east-1
+    endpoint: ""
+gems:
+  extra: []
+  mirror: ""
+  # Supply Gemfile.lock from the same Redmine build for frozen dependencies.
+  lockConfigMap: ""
+bootstrap:
+  mode: reconcile # disabled, bootstrap (only missing settings) or reconcile
+  # Change only a factory-default admin password.
+  initializeAdmin: true
+  settings: {}
+  pluginSettings: {}
+  pluginSettingsSecret: "" # plugins.json, map of plugin IDs to setting objects
+ldap:
+  enabled: false
+  name: Directory
+  host: ""
+  port: 636
+  baseDN: ""
+  loginAttribute: uid
+  firstNameAttribute: givenName
+  lastNameAttribute: sn
+  mailAttribute: mail
+  onTheFly: false
+  existingSecret: "" # bindDN and password
+oidc:
+  enabled: false
+  issuer: ""
+  clientID: ""
+  existingSecret: "" # client-secret
+  label: Sign in with Keycloak
+  # redmine_oidc 1.1.0. Override for a private mirror.
+  plugin:
+    name: redmine_oidc
+    type: git
+    url: https://github.com/enricohuang/redmine_oidc.git
+    ref: 3d3eaaf6c17cd37b861306938fe33baabdd7b690
+    redmine: ">=6.1.0 <6.2.0"
+service:
+  type: ClusterIP
+  port: 80
+  annotations: {}
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: redmine.example.org
+      paths: [{path: /, pathType: Prefix}]
+  tls: []
+gatewayAPI:
+  enabled: false
+  parentRefs: []
+  hostnames: []
+persistence:
+  enabled: true
+  existingClaim: ""
+  storageClass: ""
+  accessModes: [ReadWriteOnce]
+  size: 10Gi
+  annotations: {}
+resources:
+  requests: {cpu: 250m, memory: 512Mi}
+  limits: {memory: 2Gi}
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 999
+  runAsGroup: 999
+  fsGroup: 999
+  seccompProfile: {type: RuntimeDefault}
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities: {drop: [ALL]}
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+topologySpreadConstraints: []
+probes:
+  startup: {failureThreshold: 60, periodSeconds: 10, timeoutSeconds: 5}
+  readiness: {periodSeconds: 10, timeoutSeconds: 5}
+  liveness: {periodSeconds: 20, timeoutSeconds: 5}
+networkPolicy:
+  enabled: false
+  # When enabled, empty lists allow only clients in this namespace.
+  from: []
+  metricsFrom: []
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 80
+monitoring:
+  enabled: false
+  serviceMonitor:
+    enabled: false
+    labels: {}
+    interval: 30s
+maintenance:
+  imap:
+    enabled: false
+    schedule: "*/5 * * * *"
+    host: ""
+    port: 993
+    folder: INBOX
+    project: ""
+    existingSecret: "" # username, password
+  scm:
+    enabled: false
+    schedule: "*/15 * * * *"
+backup:
+  enabled: false
+  # PostgreSQL. Schedule in UTC. Use a distinct prefix per installation.
+  schedule: "0 2 * * *"
+  suspend: false
+  bucket: ""
+  prefix: redmine
+  endpoint: ""
+  region: us-east-1
+  existingSecret: "" # AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY
+  scratchSize: 20Gi
+  activeDeadlineSeconds: 7200
+restore:
+  # Renders ONLY an isolated recovery Job. Never enable on the live release.
+  enabled: false
+  snapshot: ""
+  confirmation: ""
+  targetHost: ""
+  targetPort: 5432
+  targetDatabase: ""
+  targetUsername: ""
+  targetSecret: "" # database-password
+  targetClaim: ""

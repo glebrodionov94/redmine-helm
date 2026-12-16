@@ -1,0 +1,27 @@
+{{- if not .Values.restore.enabled }}
+{{- range $role := list "migrate" "bootstrap" }}
+{{- if or (and (eq $role "migrate") $.Values.database.migrations.enabled) (and (eq $role "bootstrap") (ne $.Values.bootstrap.mode "disabled")) }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "redmine.fullname" $ }}-{{ $role }}
+  labels:
+    {{- include "redmine.labels" $ | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: {{ ternary "-10" "-5" (eq $role "migrate") | quote }}
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: {{ $.Values.database.migrations.backoffLimit }}
+  activeDeadlineSeconds: {{ $.Values.database.migrations.activeDeadlineSeconds }}
+  template:
+    metadata:
+      labels:
+        {{- include "redmine.labels" $ | nindent 8 }}
+        app.kubernetes.io/component: {{ $role }}
+    spec:
+      {{- include "redmine.app" (dict "root" $ "role" $role) | nindent 6 }}
+{{- end }}
+{{- end }}
+{{- end }}

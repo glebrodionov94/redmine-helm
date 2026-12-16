@@ -1,0 +1,4 @@
+database:
+  host: postgres.database.svc.cluster.local
+secrets:
+  existingSecret: redmine-credentials

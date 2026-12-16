@@ -1,0 +1,6 @@
+# Overlay. Register https://redmine.example.org/oidc/callback in Keycloak.
+oidc:
+  enabled: true
+  issuer: https://sso.example.org/realms/corporate
+  clientID: redmine
+  existingSecret: redmine-keycloak

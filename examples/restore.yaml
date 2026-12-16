@@ -1,0 +1,14 @@
+# Standalone values for an isolated release. Supply snapshot and confirmation separately.
+database: {sslMode: verify-full}
+configuration: {customCAConfigMap: redmine-ca}
+backup:
+  bucket: redmine-backups
+  endpoint: https://rgw.example.org
+  existingSecret: redmine-recovery-reader
+restore:
+  enabled: true
+  targetHost: recovery-db.database.svc.cluster.local
+  targetDatabase: redmine_rehearsal
+  targetUsername: recovery
+  targetSecret: redmine-restore-db
+  targetClaim: redmine-restore-files

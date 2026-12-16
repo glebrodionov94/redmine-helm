@@ -1,0 +1,49 @@
+{{- $v := .Values -}}
+{{- $r := $v.restore -}}
+{{- $b := $v.backup -}}
+{{- $cfg := $v.configuration -}}
+{{- $m := $v.maintenance.imap -}}
+{{- $rwx := has "ReadWriteMany" $v.persistence.accessModes -}}
+{{- if or $b.enabled $r.enabled -}}
+  {{- if or (ne $v.database.type "postgresql") (not $b.existingSecret) (not $b.bucket) -}}
+    {{- fail "Backup and restore require PostgreSQL, backup.bucket and backup.existingSecret" -}}
+  {{- end -}}
+{{- end -}}
+{{- if $r.enabled -}}
+  {{- if or (ne $r.confirmation "RESTORE_TO_EMPTY_TARGET") (not $r.snapshot) (not $r.targetDatabase) (not $r.targetHost) (not $r.targetUsername) (not $r.targetClaim) (not $r.targetSecret) -}}
+    {{- fail "Recovery requires confirmation, snapshot and all target fields" -}}
+  {{- end -}}
+  {{- if or (eq $r.targetDatabase $v.database.name) (eq $r.targetClaim (include "redmine.claim" .)) (eq $r.targetSecret $v.secrets.existingSecret) -}}
+    {{- fail "Use a separate database name, PVC and Secret for recovery" -}}
+  {{- end -}}
+  {{- if .Release.IsUpgrade }}{{ fail "Use a fresh Helm release for each restore" }}{{ end -}}
+{{- else -}}
+  {{- $_ := required "database.host is required" $v.database.host -}}
+  {{- $_ := required "secrets.existingSecret is required" $v.secrets.existingSecret -}}
+  {{- if and $v.database.sslMode (ne $v.database.type "postgresql") }}{{ fail "sslMode is for PostgreSQL" }}{{ end -}}
+  {{- if or $v.autoscaling.enabled (gt (int $v.replicaCount) 1) $b.enabled $m.enabled -}}
+    {{- if not (and $v.persistence.enabled $rwx) }}{{ fail "Scaling, IMAP and online backup require persistent ReadWriteMany attachments" }}{{ end -}}
+  {{- end -}}
+  {{- if and $v.persistence.enabled (not $rwx) (eq $v.strategy "RollingUpdate") }}{{ fail "Use Auto or Recreate on single-writer storage" }}{{ end -}}
+  {{- if and $v.autoscaling.enabled (or (gt (int $v.autoscaling.minReplicas) (int $v.autoscaling.maxReplicas)) (not (and $v.resources.requests $v.resources.requests.cpu))) }}{{ fail "Check autoscaling min/max and CPU requests" }}{{ end -}}
+  {{- if and $v.gatewayAPI.enabled (not $v.gatewayAPI.parentRefs) }}{{ fail "HTTPRoute needs gatewayAPI.parentRefs" }}{{ end -}}
+  {{- if and $v.monitoring.serviceMonitor.enabled (not $v.monitoring.enabled) }}{{ fail "ServiceMonitor needs monitoring.enabled" }}{{ end -}}
+  {{- if and (eq $v.bootstrap.mode "disabled") (or $v.oidc.enabled $v.ldap.enabled) }}{{ fail "LDAP and OIDC require a bootstrap hook" }}{{ end -}}
+  {{- if or (and $cfg.existingSecret $cfg.existingConfigMap) (and $v.smtp.enabled (or $cfg.existingSecret $cfg.existingConfigMap)) }}{{ fail "Pick one configuration.yml source or managed SMTP" }}{{ end -}}
+  {{- if and $v.smtp.enabled (or (not $v.smtp.host) (not $v.smtp.domain) (not $v.smtp.existingSecret)) }}{{ fail "SMTP requires host, domain and existingSecret" }}{{ end -}}
+  {{- if and $m.enabled (or (not $m.host) (not $m.existingSecret)) }}{{ fail "IMAP requires host and existingSecret" }}{{ end -}}
+  {{- if and $v.oidc.enabled (or (not $v.oidc.existingSecret) (not $v.oidc.clientID) (not $v.oidc.issuer) (ne $v.oidc.plugin.name "redmine_oidc")) }}{{ fail "Configure redmine_oidc, issuer, clientID and existingSecret" }}{{ end -}}
+  {{- if and $v.ldap.enabled (or (not $v.ldap.existingSecret) (not $v.ldap.host) (not $v.ldap.baseDN)) }}{{ fail "LDAP requires host, baseDN and existingSecret" }}{{ end -}}
+  {{- range $e := $cfg.extraEnv }}
+    {{- if regexMatch "^(REDMINE_|SECRET_KEY_BASE|RAILS_ENV|ADMIN_PASSWORD|BOOTSTRAP_SPEC|BUNDLE_|SMTP_|LDAP_|OIDC_|PLUGIN_SECRETS)" $e.name }}{{ fail "Managed environment variable in extraEnv" }}{{ end -}}
+  {{- end -}}
+  {{- $ext := include "redmine.extensions" . | fromJson }}
+  {{- range $group := list "plugins" "themes" }}
+    {{- $seen := dict }}
+    {{- range $item := get $ext $group }}
+      {{- if hasKey $seen $item.name }}{{ fail (printf "Duplicate %s entry %s" $group $item.name) }}{{ end -}}
+      {{- $_ := set $seen $item.name true }}
+      {{- if and $item.redmine (not (semverCompare $item.redmine (regexFind "^[0-9]+[.][0-9]+[.][0-9]+" $v.image.tag))) }}{{ fail (printf "Incompatible Redmine version for %s" $item.name) }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

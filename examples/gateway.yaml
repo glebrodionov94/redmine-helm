@@ -1,0 +1,9 @@
+# Overlay. Use an existing HTTPS listener that allows routes from this namespace.
+ingress: {enabled: false}
+gatewayAPI:
+  enabled: true
+  parentRefs:
+    - name: traefik
+      namespace: kube-system
+      sectionName: https
+  hostnames: [redmine.example.org]

@@ -1,0 +1,1244 @@
+{
+  "type": "object",
+  "properties": {
+    "image": {
+      "type": "object",
+      "properties": {
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tag": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^($|sha256:[a-f0-9]{64})$"
+        },
+        "pullPolicy": {
+          "enum": [
+            "Always",
+            "IfNotPresent",
+            "Never"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "repository",
+        "tag",
+        "digest",
+        "pullPolicy"
+      ]
+    },
+    "imagePullSecrets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ]
+      }
+    },
+    "helpers": {
+      "type": "object",
+      "properties": {
+        "python": {
+          "type": "string",
+          "minLength": 1
+        },
+        "metrics": {
+          "type": "string",
+          "minLength": 1
+        },
+        "aws": {
+          "type": "string",
+          "minLength": 1
+        },
+        "oras": {
+          "type": "string",
+          "minLength": 1
+        },
+        "postgres": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "python",
+        "metrics",
+        "aws",
+        "oras",
+        "postgres"
+      ]
+    },
+    "nameOverride": {
+      "type": "string",
+      "pattern": "^$|^[a-z]([-a-z0-9]*[a-z0-9])?$"
+    },
+    "fullnameOverride": {
+      "type": "string",
+      "pattern": "^$|^[a-z]([-a-z0-9]*[a-z0-9])?$"
+    },
+    "replicaCount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "strategy": {
+      "enum": [
+        "Recreate",
+        "RollingUpdate",
+        "Auto"
+      ]
+    },
+    "database": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "postgresql",
+            "mysql",
+            "sqlserver"
+          ]
+        },
+        "host": {
+          "type": "string",
+          "pattern": "^[^<>]*$"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[^<>]+$"
+        },
+        "username": {
+          "type": "string",
+          "pattern": "^[^<>]+$"
+        },
+        "encoding": {
+          "type": "string",
+          "pattern": "^[^<>]*$"
+        },
+        "pool": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sslMode": {
+          "enum": [
+            "",
+            "require",
+            "verify-ca",
+            "verify-full",
+            "prefer",
+            "disable"
+          ]
+        },
+        "migrations": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "plugins": {
+              "type": "boolean"
+            },
+            "backoffLimit": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "activeDeadlineSeconds": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "plugins",
+            "backoffLimit",
+            "activeDeadlineSeconds"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "host",
+        "port",
+        "name",
+        "username",
+        "encoding",
+        "pool",
+        "sslMode",
+        "migrations"
+      ]
+    },
+    "secrets": {
+      "type": "object",
+      "properties": {
+        "existingSecret": {
+          "type": "string"
+        },
+        "databasePasswordKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "secretKeyBaseKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "adminPasswordKey": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "existingSecret",
+        "databasePasswordKey",
+        "secretKeyBaseKey",
+        "adminPasswordKey"
+      ]
+    },
+    "configuration": {
+      "type": "object",
+      "properties": {
+        "existingConfigMap": {
+          "type": "string"
+        },
+        "existingSecret": {
+          "type": "string"
+        },
+        "customCAConfigMap": {
+          "type": "string"
+        },
+        "extraEnv": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ]
+          }
+        },
+        "revision": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "existingConfigMap",
+        "existingSecret",
+        "customCAConfigMap",
+        "extraEnv",
+        "revision"
+      ]
+    },
+    "smtp": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "host": {
+          "type": "string",
+          "pattern": "^[^<>]*$"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "domain": {
+          "type": "string",
+          "pattern": "^[^<>]*$"
+        },
+        "authentication": {
+          "enum": [
+            "login",
+            "plain",
+            "cram_md5"
+          ]
+        },
+        "existingSecret": {
+          "type": "string",
+          "pattern": "^[^<>]*$"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "host",
+        "port",
+        "domain",
+        "authentication",
+        "existingSecret"
+      ]
+    },
+    "extensions": {
+      "type": "object",
+      "properties": {
+        "plugins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/extension"
+          }
+        },
+        "themes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/extension"
+          }
+        },
+        "maxBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "storageLimit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "s3": {
+          "type": "object",
+          "properties": {
+            "region": {
+              "type": "string",
+              "minLength": 1
+            },
+            "endpoint": {
+              "type": "string",
+              "pattern": "^($|https://[^/@?# ]+[^ ?#]*)$"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "region",
+            "endpoint"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "plugins",
+        "themes",
+        "maxBytes",
+        "storageLimit",
+        "s3"
+      ]
+    },
+    "gems": {
+      "type": "object",
+      "properties": {
+        "extra": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$"
+              },
+              "version": {
+                "type": "string",
+                "pattern": "^[0-9]+[.][0-9]+[.][0-9]+([.-][A-Za-z0-9.]+)?$"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "version"
+            ]
+          }
+        },
+        "mirror": {
+          "type": "string",
+          "pattern": "^($|https://[^/@?# ]+[^ ?#]*)$"
+        },
+        "lockConfigMap": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "extra",
+        "mirror",
+        "lockConfigMap"
+      ]
+    },
+    "bootstrap": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "disabled",
+            "bootstrap",
+            "reconcile"
+          ]
+        },
+        "initializeAdmin": {
+          "type": "boolean"
+        },
+        "settings": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "array",
+              "object"
+            ]
+          }
+        },
+        "pluginSettings": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object"
+          }
+        },
+        "pluginSettingsSecret": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "initializeAdmin",
+        "settings",
+        "pluginSettings",
+        "pluginSettingsSecret"
+      ]
+    },
+    "ldap": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "host": {
+          "type": "string"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "baseDN": {
+          "type": "string"
+        },
+        "loginAttribute": {
+          "type": "string",
+          "minLength": 1
+        },
+        "firstNameAttribute": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lastNameAttribute": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mailAttribute": {
+          "type": "string"
+        },
+        "onTheFly": {
+          "type": "boolean"
+        },
+        "existingSecret": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "name",
+        "host",
+        "port",
+        "baseDN",
+        "loginAttribute",
+        "firstNameAttribute",
+        "lastNameAttribute",
+        "mailAttribute",
+        "onTheFly",
+        "existingSecret"
+      ]
+    },
+    "oidc": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "issuer": {
+          "type": "string",
+          "pattern": "^($|https://[^/@?# ]+[^ ?#]*)$"
+        },
+        "clientID": {
+          "type": "string"
+        },
+        "existingSecret": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "plugin": {
+          "$ref": "#/definitions/extension"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "issuer",
+        "clientID",
+        "existingSecret",
+        "label",
+        "plugin"
+      ]
+    },
+    "service": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "ClusterIP",
+            "NodePort",
+            "LoadBalancer"
+          ]
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "annotations": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "port",
+        "annotations"
+      ]
+    },
+    "ingress": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "className": {
+          "type": "string"
+        },
+        "annotations": {
+          "type": "object"
+        },
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "host": {
+                "type": "string",
+                "minLength": 1
+              },
+              "paths": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "pathType": {
+                      "enum": [
+                        "Exact",
+                        "Prefix",
+                        "ImplementationSpecific"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false,
+                  "required": [
+                    "path",
+                    "pathType"
+                  ]
+                },
+                "minItems": 1
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "host",
+              "paths"
+            ]
+          },
+          "minItems": 1
+        },
+        "tls": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "className",
+        "annotations",
+        "hosts",
+        "tls"
+      ]
+    },
+    "gatewayAPI": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "parentRefs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ]
+          }
+        },
+        "hostnames": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "parentRefs",
+        "hostnames"
+      ]
+    },
+    "persistence": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "existingClaim": {
+          "type": "string"
+        },
+        "storageClass": {
+          "type": "string"
+        },
+        "accessModes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "ReadWriteOnce",
+              "ReadWriteMany",
+              "ReadWriteOncePod"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "size": {
+          "type": "string",
+          "minLength": 1
+        },
+        "annotations": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "existingClaim",
+        "storageClass",
+        "accessModes",
+        "size",
+        "annotations"
+      ]
+    },
+    "resources": {
+      "type": "object"
+    },
+    "podSecurityContext": {
+      "type": "object"
+    },
+    "securityContext": {
+      "type": "object"
+    },
+    "podAnnotations": {
+      "type": "object"
+    },
+    "nodeSelector": {
+      "type": "object"
+    },
+    "tolerations": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "affinity": {
+      "type": "object"
+    },
+    "topologySpreadConstraints": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "probes": {
+      "type": "object",
+      "properties": {
+        "startup": {
+          "type": "object",
+          "properties": {
+            "failureThreshold": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "periodSeconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "timeoutSeconds": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "failureThreshold",
+            "periodSeconds",
+            "timeoutSeconds"
+          ]
+        },
+        "readiness": {
+          "type": "object",
+          "properties": {
+            "periodSeconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "timeoutSeconds": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "periodSeconds",
+            "timeoutSeconds"
+          ]
+        },
+        "liveness": {
+          "type": "object",
+          "properties": {
+            "periodSeconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "timeoutSeconds": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "periodSeconds",
+            "timeoutSeconds"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "startup",
+        "readiness",
+        "liveness"
+      ]
+    },
+    "networkPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "from": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "metricsFrom": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "from",
+        "metricsFrom"
+      ]
+    },
+    "podDisruptionBudget": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "minAvailable": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9]+%$"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "minAvailable"
+      ]
+    },
+    "autoscaling": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "minReplicas": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxReplicas": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "targetCPUUtilizationPercentage": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "minReplicas",
+        "maxReplicas",
+        "targetCPUUtilizationPercentage"
+      ]
+    },
+    "monitoring": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "serviceMonitor": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "labels": {
+              "type": "object"
+            },
+            "interval": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "labels",
+            "interval"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "serviceMonitor"
+      ]
+    },
+    "maintenance": {
+      "type": "object",
+      "properties": {
+        "imap": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "schedule": {
+              "type": "string",
+              "minLength": 1
+            },
+            "host": {
+              "type": "string"
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "folder": {
+              "type": "string",
+              "minLength": 1
+            },
+            "project": {
+              "type": "string"
+            },
+            "existingSecret": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "schedule",
+            "host",
+            "port",
+            "folder",
+            "project",
+            "existingSecret"
+          ]
+        },
+        "scm": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "schedule": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "schedule"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "imap",
+        "scm"
+      ]
+    },
+    "backup": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "schedule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "suspend": {
+          "type": "boolean"
+        },
+        "bucket": {
+          "type": "string",
+          "pattern": "^($|[a-z0-9][a-z0-9.-]+[a-z0-9])$"
+        },
+        "prefix": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$"
+        },
+        "endpoint": {
+          "type": "string",
+          "pattern": "^($|https://[^/@?# ]+[^ ?#]*)$"
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1
+        },
+        "existingSecret": {
+          "type": "string"
+        },
+        "scratchSize": {
+          "type": "string",
+          "minLength": 1
+        },
+        "activeDeadlineSeconds": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "schedule",
+        "suspend",
+        "bucket",
+        "prefix",
+        "endpoint",
+        "region",
+        "existingSecret",
+        "scratchSize",
+        "activeDeadlineSeconds"
+      ]
+    },
+    "restore": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "snapshot": {
+          "type": "string",
+          "pattern": "^($|[0-9]{8}T[0-9]{6}Z)$"
+        },
+        "confirmation": {
+          "type": "string"
+        },
+        "targetHost": {
+          "type": "string"
+        },
+        "targetPort": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "targetDatabase": {
+          "type": "string",
+          "pattern": "^($|[A-Za-z_][A-Za-z0-9_-]*)$"
+        },
+        "targetUsername": {
+          "type": "string"
+        },
+        "targetSecret": {
+          "type": "string"
+        },
+        "targetClaim": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "snapshot",
+        "confirmation",
+        "targetHost",
+        "targetPort",
+        "targetDatabase",
+        "targetUsername",
+        "targetSecret",
+        "targetClaim"
+      ]
+    },
+    "global": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "image",
+    "imagePullSecrets",
+    "helpers",
+    "nameOverride",
+    "fullnameOverride",
+    "replicaCount",
+    "strategy",
+    "database",
+    "secrets",
+    "configuration",
+    "smtp",
+    "extensions",
+    "gems",
+    "bootstrap",
+    "ldap",
+    "oidc",
+    "service",
+    "ingress",
+    "gatewayAPI",
+    "persistence",
+    "resources",
+    "podSecurityContext",
+    "securityContext",
+    "podAnnotations",
+    "nodeSelector",
+    "tolerations",
+    "affinity",
+    "topologySpreadConstraints",
+    "probes",
+    "networkPolicy",
+    "podDisruptionBudget",
+    "autoscaling",
+    "monitoring",
+    "maintenance",
+    "backup",
+    "restore"
+  ],
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "extension": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$"
+        },
+        "type": {
+          "enum": [
+            "git",
+            "tarball",
+            "archive",
+            "oci",
+            "s3"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ref": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "existingSecret": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
+        },
+        "redmine": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "type",
+        "url"
+      ],
+      "oneOf": [
+        {
+          "properties": {
+            "type": {
+              "enum": [
+                "git"
+              ]
+            },
+            "url": {
+              "type": "string",
+              "pattern": "^https://[^/@?# ]+/[^?# ]+$"
+            }
+          },
+          "required": [
+            "ref"
+          ],
+          "not": {
+            "required": [
+              "sha256"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "type": {
+              "enum": [
+                "archive",
+                "tarball"
+              ]
+            },
+            "url": {
+              "type": "string",
+              "pattern": "^https://[^/@?# ]+/[^?# ]+$"
+            }
+          },
+          "required": [
+            "sha256"
+          ],
+          "not": {
+            "required": [
+              "ref"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "type": {
+              "enum": [
+                "s3"
+              ]
+            },
+            "url": {
+              "type": "string",
+              "pattern": "^s3://[a-z0-9.-]+/[^ ]+$"
+            }
+          },
+          "required": [
+            "sha256",
+            "existingSecret"
+          ],
+          "not": {
+            "required": [
+              "ref"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "type": {
+              "enum": [
+                "oci"
+              ]
+            },
+            "url": {
+              "type": "string",
+              "pattern": "^oci://[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+$"
+            }
+          },
+          "required": [
+            "sha256"
+          ],
+          "not": {
+            "required": [
+              "ref"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "title": "Redmine chart 1.0"
+}

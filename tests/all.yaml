@@ -1,0 +1,16 @@
+configuration:
+  extraEnv: [{name: RAILS_MAX_THREADS, value: "5"}]
+extensions:
+  plugins:
+    - {name: sample_git, type: git, url: "https://git.example.org/sample.git", ref: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", existingSecret: git-auth}
+    - {name: sample_s3, type: s3, url: "s3://private/sample.tgz", sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", existingSecret: rgw-auth}
+  themes:
+    - {name: sample_oci, type: oci, url: "oci://ghcr.io/example/theme", sha256: "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", existingSecret: oci-auth}
+    - {name: sample_zip, type: archive, url: "https://repo.example.org/theme.zip", sha256: "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", existingSecret: zip-auth}
+gems:
+  extra: [{name: example, version: "1.2.3"}]
+  mirror: https://gems.example.org
+  lockConfigMap: redmine-gems
+bootstrap:
+  pluginSettings: {sample_git: {visible: "1"}}
+  pluginSettingsSecret: plugin-secret

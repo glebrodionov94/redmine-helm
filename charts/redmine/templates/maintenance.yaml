@@ -1,0 +1,30 @@
+{{- if not .Values.restore.enabled }}
+{{- range $role, $job := .Values.maintenance }}
+{{- if $job.enabled }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "redmine.fullname" $ }}-{{ $role }}
+  labels:
+    {{- include "redmine.labels" $ | nindent 4 }}
+spec:
+  timeZone: Etc/UTC
+  schedule: {{ $job.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            {{- include "redmine.labels" $ | nindent 12 }}
+            app.kubernetes.io/component: {{ $role }}
+        spec:
+          {{- include "redmine.app" (dict "root" $ "role" $role) | nindent 10 }}
+{{- end }}
+{{- end }}
+{{- end }}
