@@ -20,7 +20,23 @@ pull() {
 pull "$node" "$node_hash"
 kind create cluster --name chart-testing --image "$node" --wait 120s
 images=(library/postgres:17-trixie library/redmine:6.1.7-trixie library/python:3.13-slim-trixie library/python:3.13-trixie)
+preload() {
+  local image=$1 registry ref
+  for registry in mirror.gcr.io docker.io public.ecr.aws/docker; do
+    ref="$registry/$image"
+    if docker exec chart-testing-control-plane crictl pull "$ref"; then
+      if [[ $registry != docker.io ]]; then
+        docker exec chart-testing-control-plane ctr -n k8s.io images tag "$ref" "docker.io/$image"
+      fi
+      return 0
+    fi
+  done
+  echo "No mirror supplied $image" >&2
+  return 1
+}
+pids=()
 for image in "${images[@]}"; do
-  pull "$image"
-  kind load docker-image --name chart-testing "docker.io/$image"
+  preload "$image" &
+  pids+=("$!")
 done
+for pid in "${pids[@]}"; do wait "$pid"; done
