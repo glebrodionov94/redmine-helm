@@ -16,7 +16,7 @@ spec:
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
-  name: {{ include "redmine.fullname" . }}
+  name: {{ include "redmine.fullname" . | quote }}
   labels:
     {{- include "redmine.labels" . | nindent 4 }}
     {{- with .Values.monitoring.serviceMonitor.labels }}
@@ -25,8 +25,7 @@ metadata:
 spec:
   selector:
     matchLabels:
-      app.kubernetes.io/instance: {{ .Release.Name }}
-      app.kubernetes.io/component: metrics
+      {{- include "redmine.componentSelector" (dict "root" . "component" "metrics") | nindent 6 }}
   endpoints:
     - port: metrics
       path: /metrics

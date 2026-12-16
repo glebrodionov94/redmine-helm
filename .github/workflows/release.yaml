@@ -13,6 +13,7 @@ jobs:
       packages: write
       pages: write
     outputs:
+      version: ${{ steps.release.outputs.version }}
       pages: ${{ steps.pages.outputs.enabled }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -90,6 +91,8 @@ jobs:
     timeout-minutes: 7
     steps:
       - name: Verify the published ID and check the public Artifact Hub listing
+        env:
+          VERSION: ${{ needs.publish.outputs.version }}
         run: |
           set -euo pipefail
           url="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/gh-pages"
@@ -108,10 +111,19 @@ jobs:
               continue
             fi
             jq '{name,url,repository_id,verified_publisher,last_tracking_ts,last_tracking_errors}' <<<"$entry"
-            if jq -e '.verified_publisher == true' <<<"$entry" >/dev/null; then
-              name=$(jq -r '.name' <<<"$entry")
-              echo "Verified publisher: https://artifacthub.io/packages/helm/$name/redmine" | tee -a "$GITHUB_STEP_SUMMARY"
-              exit 0
+            name=$(jq -r '.name' <<<"$entry")
+            [[ "$name" =~ ^[a-z0-9-]+$ ]] || exit 1
+            url_package="https://artifacthub.io/api/v1/packages/helm/$name/redmine"
+            if curl --max-time 15 -fsS "$url_package" -o package.json; then
+              jq '{name,version,app_version,repository_id:.repository.repository_id}' package.json
+              if jq -e --arg v "$VERSION" --arg id "$id" \
+                '.version == $v and .repository.repository_id == $id' package.json >/dev/null; then
+                echo "Indexed Redmine $VERSION at https://artifacthub.io/packages/helm/$name/redmine/$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
+                if ! jq -e '.verified_publisher == true' <<<"$entry" >/dev/null; then
+                  echo "::warning::Publisher verification pending."
+                fi
+                exit 0
+              fi
             fi
           done
-          echo "::warning::Repository metadata is published. Artifact Hub has not confirmed verification yet."
+          echo "::warning::Helm index published. Artifact Hub has not confirmed Redmine $VERSION yet."

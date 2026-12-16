@@ -1,0 +1,21 @@
+# Overlay for the minimal profile. Confirm the pod labels, DNS path and ports first.
+# Extend for Git, gems, email, directory, SSO or other dependencies before use.
+networkPolicy:
+  egress:
+    enabled: true
+    rules:
+      - to:
+          - namespaceSelector:
+              matchLabels: {kubernetes.io/metadata.name: kube-system}
+            podSelector:
+              matchLabels: {k8s-app: kube-dns}
+        ports:
+          - {protocol: UDP, port: 53}
+          - {protocol: TCP, port: 53}
+      - to:
+          - namespaceSelector:
+              matchLabels: {kubernetes.io/metadata.name: database}
+            podSelector:
+              matchLabels: {app.kubernetes.io/name: postgresql}
+        ports:
+          - {protocol: TCP, port: 5432}

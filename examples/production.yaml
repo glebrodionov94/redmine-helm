@@ -34,19 +34,13 @@ networkPolicy:
   from:
     - namespaceSelector:
         matchLabels: {kubernetes.io/metadata.name: kube-system}
+  allowHelmTest: true
   metricsFrom:
     - namespaceSelector:
         matchLabels: {kubernetes.io/metadata.name: cattle-monitoring-system}
 podDisruptionBudget: {enabled: true, minAvailable: 1}
 autoscaling: {enabled: true, minReplicas: 2, maxReplicas: 5}
-topologySpreadConstraints:
-  - maxSkew: 1
-    topologyKey: kubernetes.io/hostname
-    whenUnsatisfiable: ScheduleAnyway
-    labelSelector:
-      matchLabels:
-        app.kubernetes.io/instance: redmine
-        app.kubernetes.io/component: web
+spreadAcrossNodes: true
 monitoring:
   enabled: true
   serviceMonitor:

@@ -4,7 +4,7 @@
 
 Deploy Redmine with the [Docker Official Image](https://github.com/docker-library/redmine), versioned plugins, separate migration and settings Jobs, and a persistent attachments volume. Designed for Helm, Argo CD and Flux.
 
-**Chart 1.0.0** targets Redmine **6.1.7-trixie**. PostgreSQL is the integration test target. MySQL and SQL Server have manifest tests. The built-in backup workflow uses PostgreSQL.
+**Chart 1.1.0** targets Redmine **6.1.7-trixie**. PostgreSQL is the integration test target. MySQL and SQL Server have manifest tests. The built-in backup workflow uses PostgreSQL.
 
 [Values](charts/redmine/values.yaml) · [Chart guide](charts/redmine/README.md) · [Operations](docs/operations.md) · [Release guide](docs/publishing.md) · [Changelog](CHANGELOG.md)
 
@@ -30,8 +30,9 @@ Set the database host, username and database name in a copy of [minimal.yaml](ex
 ```bash
 helm repo add redmine https://raw.githubusercontent.com/glebrodionov94/redmine-helm/gh-pages
 helm repo update redmine
-helm upgrade --install redmine redmine/redmine --version 1.0.0 \
+helm upgrade --install redmine redmine/redmine --version 1.1.0 \
   --namespace redmine --values minimal.yaml --wait --timeout 30m
+helm test redmine -n redmine
 kubectl -n redmine port-forward service/redmine-redmine 8080:80
 ```
 
@@ -41,6 +42,8 @@ Open [localhost:8080](http://localhost:8080) and sign in as `admin`. The initial
 
 | File | What to customize |
 | --- | --- |
+| [Development](examples/development.yaml) | Disposable database target and ephemeral attachments |
+| [Egress](examples/egress.yaml) | Optional DNS and PostgreSQL rules for the minimal profile |
 | [Minimal](examples/minimal.yaml) | Database host and Secret |
 | [Production example](examples/production.yaml) | Shared CephFS storage, PostgreSQL CA, Traefik, TLS, HPA, disruption budget, NetworkPolicy and Rancher monitoring |
 | [HTTPRoute](examples/gateway.yaml) | Gateway and HTTPS listener, as an overlay |
@@ -57,6 +60,8 @@ helm template redmine ./charts/redmine -n redmine \
 ```
 
 ## Upgrade model
+
+For an existing 1.0.0 installation, follow [the upgrade checklist](docs/operations.md#upgrading-from-100) before applying 1.1.0. Plan capacity for the extra pod during rolling updates. A single-writer volume uses Recreate and has an interruption during replacement.
 
 1. Helm runs schema migrations in a pre-install or pre-upgrade Job.
 2. A second Job applies selected settings, credentials and directory configuration.

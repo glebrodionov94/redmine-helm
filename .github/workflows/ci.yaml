@@ -24,12 +24,7 @@ jobs:
           for file in charts/redmine/files/*.rb; do ruby -c "$file"; done
           python3 -m unittest discover -s tests -v
       - name: Lint, render and package
-        run: |
-          helm lint --strict charts/redmine -f examples/minimal.yaml
-          helm lint --strict charts/redmine -f examples/production.yaml -f examples/keycloak.yaml -f examples/integrations.yaml
-          python3 tests/render.py
-          helm package charts/redmine -d dist
-          helm template ci dist/redmine-*.tgz -f examples/minimal.yaml >/dev/null
+        run: bash scripts/validate-chart.sh
       - name: Validate built-in Kubernetes resources
         run: |
           curl --connect-timeout 10 --max-time 40 --retry 3 --retry-all-errors -fsSL https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz -o kube.tar.gz

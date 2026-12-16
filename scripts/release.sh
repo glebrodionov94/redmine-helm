@@ -13,8 +13,9 @@ if gh release view "$tag" >/dev/null 2>&1; then
 else
   helm package charts/redmine -d packages
   (cd packages && sha256sum "$package" > SHA256SUMS)
+  awk 'NR > 1 && /^# Redmine Helm / {exit} {print}' CHANGELOG.md > packages/notes.md
   gh release create "$tag" --target "$GITHUB_SHA" --title "Redmine Helm $version" \
-    --notes-file CHANGELOG.md "packages/$package" packages/SHA256SUMS
+    --notes-file packages/notes.md "packages/$package" packages/SHA256SUMS
 fi
 echo "package=packages/$package" >> "$GITHUB_OUTPUT"
 echo "version=$version" >> "$GITHUB_OUTPUT"

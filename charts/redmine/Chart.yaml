@@ -1,6 +1,6 @@
 apiVersion: v2
 name: redmine
-version: 1.0.0
+version: 1.1.0
 appVersion: "6.1.7"
 type: application
 kubeVersion: ">=1.27.0-0"
@@ -18,9 +18,11 @@ annotations:
   artifacthub.io/license: Apache-2.0
   artifacthub.io/changes: |
     - kind: added
-      description: Pinned plugins and themes, migration and settings hooks, LDAP and Keycloak integration.
-    - kind: added
-      description: PostgreSQL and attachment recovery, monitoring, HA and scheduled maintenance.
+      description: Helm HTTP test, configurable rollout and drain timing, helper budgets and opt-in web egress policy.
+    - kind: changed
+      description: Separate runtime and extension templates, scoped storage credentials and read-only helper filesystems.
+    - kind: fixed
+      description: Keep web pods running on schedule-only changes and match placement rules to the Helm release.
   artifacthub.io/images: |
     - name: redmine
       image: docker.io/library/redmine:6.1.7-trixie

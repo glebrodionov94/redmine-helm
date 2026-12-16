@@ -220,3 +220,26 @@ class Ops(unittest.TestCase):
             run("restore")
             self.assertEqual(attachment.read_text(),"attachment")
             self.assertTrue((root/"restored").exists())
+
+
+class Release(unittest.TestCase):
+    def test_versions(self):
+        meta = yaml.safe_load((chart / "Chart.yaml").read_text())
+        version = meta["version"]
+        argo = yaml.safe_load(Path("examples/argocd.yaml").read_text())
+        _, flux = yaml.safe_load_all(Path("examples/flux.yaml").read_text())
+        self.assertEqual(argo['spec']['source']['targetRevision'], 'v'+version)
+        self.assertEqual(flux['spec']['chart']['spec']['version'], version)
+        self.assertIn('--version '+version, (chart / 'README.md').read_text())
+        self.assertIn('--version '+version, Path('README.md').read_text())
+        self.assertTrue(Path('CHANGELOG.md').read_text().startswith('# Redmine Helm '+version+'\n'))
+        self.assertTrue(yaml.safe_load(meta['annotations']['artifacthub.io/changes']))
+
+    def test_invalid_overrides(self):
+        schema = json.loads((chart / "values.schema.json").read_text())
+        for patch in [{'rollout':{'drainSeconds':-1}}, {'podDisruptionBudget':{'minAvailable':'101%'}},
+                      {'podAnnotations':{'sample':False}}, {'serviceAccountName':'Bad Name'},
+                      {'networkPolicy':{'egress':{'enabled':True,'rules':[{}]}}},
+                      {'configuration':{'extraEnv':[{'name':'var','value':'X','valueFrom':{'fieldRef':{}}}]}}]:
+            with self.subTest(patch=patch), self.assertRaises(jsonschema.ValidationError):
+                jsonschema.validate(merge(yaml.safe_load((chart / 'values.yaml').read_text()), patch), schema)

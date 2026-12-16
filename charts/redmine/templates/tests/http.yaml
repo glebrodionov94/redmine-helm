@@ -1,0 +1,39 @@
+{{- if and .Values.tests.enabled (not .Values.restore.enabled) }}
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "redmine.fullname" . }}-test
+  labels:
+    {{- include "redmine.componentSelector" (dict "root" . "component" "test") | nindent 4 }}
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  {{- include "redmine.commonPod" . | nindent 2 }}
+  restartPolicy: Never
+  activeDeadlineSeconds: 90
+  containers:
+    - name: http
+      image: {{ include "redmine.image" . | quote }}
+      {{- include "redmine.helper" (dict "root" . "budget" "test") | nindent 6 }}
+      command: ["ruby", "-rnet/http", "-e"]
+      args:
+        - |
+          host, port = ARGV
+          http = Net::HTTP.new(host, Integer(port), nil)
+          http.open_timeout = 4
+          http.read_timeout = 5
+          6.times do
+            begin
+              response = http.get("/login")
+              puts "GET /login returned #{response.code}"
+              exit 0 if (200..399).cover?(response.code.to_i)
+            rescue IOError, SystemCallError, SocketError, Timeout::Error => error
+              warn error.class.to_s
+            end
+            sleep 2
+          end
+          abort "Redmine did not become reachable through the Service"
+        - {{ include "redmine.fullname" . | quote }}
+        - {{ .Values.service.port | quote }}
+{{- end }}

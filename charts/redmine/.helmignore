@@ -1,0 +1,17 @@
+.git/
+.gitignore
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.bak
+*.tmp
+*.tgz
+*.pyc
+__pycache__/
+.env
+.env.*
+*.local.yaml
+*.local.yml
+*.key
+*.pem

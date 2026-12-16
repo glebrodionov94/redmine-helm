@@ -66,9 +66,36 @@ For Keycloak use a confidential client with the authorization code flow. Registe
 
 ## Availability and operations
 
-Set replicaCount or HPA above one only after verifying RWX, session secrets and plugin compatibility. The chart checks the declared access mode, so verify actual existing claims. A single replica with minAvailable set to one can block voluntary drains. Configure topology spread selectors for the actual release. The NetworkPolicy controls inbound traffic only. Set peers to match the real Ingress and monitoring namespaces. Egress policies must separately allow DNS, DB, registries, mail and required services.
+Set replicaCount or HPA above one only after verifying RWX, session secrets and plugin compatibility. The chart checks the declared access mode, so verify actual existing claims. A single replica with minAvailable set to one can block voluntary drains. Use spreadAcrossNodes to select the web replicas of the current release automatically. For a custom zone or rack policy, disable it and supply topologySpreadConstraints. Set networkPolicy.from and metricsFrom to the actual ingress and monitoring peers. When using custom HTTP peers, explicitly permit the local test pod with networkPolicy.allowHelmTest if appropriate. This adds a label-based peer on port 3000 only. Namespace users able to label pods can match it.
+
+Outbound filtering is independent of ingress. The optional [egress overlay](../examples/egress.yaml) assumes CoreDNS pods in kube-system and PostgreSQL pods in database. Adapt it to the real CNI, Service routing and DNS configuration. NodeLocal DNS or an external database may need different rules. Include required Git, archive, registry, gem mirror, SMTP, directory and OIDC destinations before enabling filtering. The policy covers web pods including init containers. Protect Jobs, CronJobs and the test pod with separate namespace policies. The CNI must implement NetworkPolicy.
 
 The metrics sidecar exposes `redmine_http_up` and `redmine_http_duration_seconds` on port 9394 for the local login endpoint. These measure HTTP availability and elapsed time to headers. Add database and application instrumentation separately for deeper monitoring. Use IMAP only with a dedicated mailbox and a configured Redmine project. SCM tasks need repositories already accessible inside each pod. Schedules use UTC.
+
+## Upgrading from 1.0.0
+
+1. Back up the database and attachments and keep the previous user values and Helm revision. Keep the existing release name, namespace, name overrides, Rails key and storage claim. This release keeps Redmine 6.1.7 and the existing selector. Expect a web rollout on the first upgrade.
+2. Use the original user overrides with new defaults. Avoid `--reuse-values` alone because it can omit new chart keys. Use strings in annotations and environment values. Remove duplicate names and chart-managed fields. S3 clients read AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and optional AWS_SESSION_TOKEN only. Set region and endpoint in the chart.
+3. Review quotas for helperResources and one additional web pod during a rolling update. The official entrypoint needs writable locations for Bundler and Rails. Helpers bypass that entrypoint and use a read-only root. The optional serviceAccountName must exist before Helm hooks run. The chart creates no RBAC bindings.
+4. Render the intended release and review the diff. Substitute the current release, namespace and overrides. Check schema and plugin compatibility before the upgrade. A diff exit code of 1 means differences were found.
+
+```bash
+helm repo update redmine
+helm template redmine redmine/redmine --version 1.1.0 -n redmine \
+  -f values.yaml --is-upgrade --no-hooks | kubectl -n redmine diff -f -
+helm upgrade redmine redmine/redmine --version 1.1.0 -n redmine \
+  -f values.yaml --dry-run=server
+```
+
+After reviewing the changes and preparing a recovery point, run the upgrade and check the Service.
+
+```bash
+helm upgrade redmine redmine/redmine --version 1.1.0 -n redmine \
+  -f values.yaml --wait --timeout 30m
+helm test redmine -n redmine
+```
+
+Only changes to the pod template trigger a web rollout. Increment configuration.revision when rotating external data. For incompatible schema changes stop existing writers before running hooks. If the schema and plugin state remain compatible, use `helm history redmine -n redmine` and `helm rollback redmine REVISION -n redmine --wait --timeout 30m`. Otherwise restore the coordinated backup first. A rollback does not undo SQL or settings changes.
 
 ## Database migrations and recovery
 

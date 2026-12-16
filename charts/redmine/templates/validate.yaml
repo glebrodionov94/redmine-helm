@@ -34,8 +34,36 @@
   {{- if and $m.enabled (or (not $m.host) (not $m.existingSecret)) }}{{ fail "IMAP requires host and existingSecret" }}{{ end -}}
   {{- if and $v.oidc.enabled (or (not $v.oidc.existingSecret) (not $v.oidc.clientID) (not $v.oidc.issuer) (ne $v.oidc.plugin.name "redmine_oidc")) }}{{ fail "Configure redmine_oidc, issuer, clientID and existingSecret" }}{{ end -}}
   {{- if and $v.ldap.enabled (or (not $v.ldap.existingSecret) (not $v.ldap.host) (not $v.ldap.baseDN)) }}{{ fail "LDAP requires host, baseDN and existingSecret" }}{{ end -}}
+  {{- if and $v.spreadAcrossNodes $v.topologySpreadConstraints }}
+    {{- fail "Use spreadAcrossNodes or explicit topologySpreadConstraints, not both" }}
+  {{- end }}
+  {{- if ge (int $v.rollout.drainSeconds) (int $v.rollout.terminationGracePeriodSeconds) }}
+    {{- fail "rollout.drainSeconds must leave time for Redmine to shut down" }}
+  {{- end }}
+  {{- if ge (int $v.rollout.minReadySeconds) (int $v.rollout.progressDeadlineSeconds) }}
+    {{- fail "rollout.progressDeadlineSeconds must exceed minReadySeconds" }}
+  {{- end }}
+  {{- if and $v.networkPolicy.egress.enabled (not $v.networkPolicy.egress.rules) }}
+    {{- fail "Provide networkPolicy.egress.rules including DNS and DB access before enabling egress filtering" }}
+  {{- end }}
+  {{- if hasKey $v.podAnnotations "redmine.io/config-hash" }}
+    {{- fail "Use configuration.revision to change redmine.io/config-hash" }}
+  {{- end }}
+  {{- if hasKey $v.persistence.annotations "helm.sh/resource-policy" }}
+    {{- fail "The chart manages helm.sh/resource-policy for its attachments PVC" }}
+  {{- end }}
+  {{- $min := ternary $v.autoscaling.minReplicas $v.replicaCount $v.autoscaling.enabled }}
+  {{- $budget := $v.podDisruptionBudget }}
+  {{- if and $budget.enabled (not (kindIs "string" $budget.minAvailable)) (gt (int $budget.minAvailable) (int $min)) }}
+    {{- fail "podDisruptionBudget.minAvailable exceeds the minimum replica count" }}
+  {{- end }}
+  {{- $names := dict }}
   {{- range $e := $cfg.extraEnv }}
-    {{- if regexMatch "^(REDMINE_|SECRET_KEY_BASE|RAILS_ENV|ADMIN_PASSWORD|BOOTSTRAP_SPEC|BUNDLE_|SMTP_|LDAP_|OIDC_|PLUGIN_SECRETS)" $e.name }}{{ fail "Managed environment variable in extraEnv" }}{{ end -}}
+    {{- if hasKey $names $e.name }}{{ fail (printf "Duplicate extraEnv name %s" $e.name) }}{{ end }}
+    {{- $_ := set $names $e.name true }}
+    {{- if and $cfg.customCAConfigMap (has $e.name (list "SSL_CERT_FILE" "PGSSLROOTCERT" "GIT_SSL_CAINFO")) }}{{ fail "extraEnv conflicts with custom CA" }}{{ end }}
+    {{- if and $m.enabled (has $e.name (list "host" "port" "ssl" "folder" "project" "username" "password")) }}{{ fail "extraEnv conflicts with IMAP" }}{{ end }}
+    {{- if regexMatch "^(REDMINE_|SECRET_KEY_BASE|RAILS_ENV|RAILS_LOG_TO_STDOUT|ADMIN_PASSWORD|BOOTSTRAP_SPEC|BUNDLE_|SMTP_|LDAP_|OIDC_|PLUGIN_SECRETS)" $e.name }}{{ fail "Managed environment variable in extraEnv" }}{{ end -}}
   {{- end -}}
   {{- $ext := include "redmine.extensions" . | fromJson }}
   {{- range $group := list "plugins" "themes" }}

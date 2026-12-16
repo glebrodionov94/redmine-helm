@@ -9,6 +9,9 @@ spec:
   backoffLimit: 0
   activeDeadlineSeconds: {{ .Values.backup.activeDeadlineSeconds }}
   template:
+    metadata:
+      labels:
+        {{- include "redmine.componentSelector" (dict "root" . "component" "restore") | nindent 8 }}
     spec:
       {{- include "redmine.backupPod" . | nindent 6 }}
 {{- else if .Values.backup.enabled }}
@@ -30,6 +33,9 @@ spec:
       backoffLimit: 0
       activeDeadlineSeconds: {{ .Values.backup.activeDeadlineSeconds }}
       template:
+        metadata:
+          labels:
+            {{- include "redmine.componentSelector" (dict "root" . "component" "backup") | nindent 12 }}
         spec:
           {{- include "redmine.backupPod" . | nindent 10 }}
 {{- end }}

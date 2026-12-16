@@ -3,7 +3,7 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: {{ include "redmine.fullname" . }}
+  name: {{ include "redmine.fullname" . | quote }}
   labels:
     {{- include "redmine.labels" . | nindent 4 }}
   {{- with .Values.ingress.annotations }}
@@ -28,7 +28,7 @@ spec:
             pathType: {{ .pathType }}
             backend:
               service:
-                name: {{ include "redmine.fullname" $ }}
+                name: {{ include "redmine.fullname" $ | quote }}
                 port:
                   name: http
           {{- end }}

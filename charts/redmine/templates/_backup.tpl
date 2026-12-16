@@ -10,7 +10,7 @@ restartPolicy: Never
   - name: {{ ternary "download" "upload" $restore }}
     image: {{ $v.helpers.aws | quote }}
     workingDir: /tmp
-    {{- include "redmine.security" . | nindent 4 }}
+    {{- include "redmine.helper" (dict "root" . "budget" "transfer") | nindent 4 }}
     command: ["/bin/sh", "-ec"]
     args:
       - |
@@ -25,9 +25,9 @@ restartPolicy: Never
       {{- if $v.configuration.customCAConfigMap }}
       - {name: AWS_CA_BUNDLE, value: /cert/ca.crt}
       {{- end }}
-    envFrom:
-      - secretRef: {name: {{ $b.existingSecret | quote }}}
+      {{- include "redmine.awsCredentials" $b.existingSecret | nindent 6 }}
     volumeMounts:
+      - {name: scratch, mountPath: /tmp}
       - {name: stage, mountPath: /stage}
       {{- if $v.configuration.customCAConfigMap }}
       - {name: ca, mountPath: /cert, readOnly: true}
@@ -35,7 +35,7 @@ restartPolicy: Never
 {{ if $restore }}containers{{ else }}initContainers{{ end }}:
   - name: {{ ternary "restore" "dump" $restore }}
     image: {{ $v.helpers.postgres | quote }}
-    {{- include "redmine.security" . | nindent 4 }}
+    {{- include "redmine.helper" (dict "root" . "budget" "postgres") | nindent 4 }}
     command: ["/bin/sh", "-ec"]
     args:
       - |
@@ -55,12 +55,15 @@ restartPolicy: Never
       {{- end }}
       {{- include "redmine.secretEnv" (dict "env" "PGPASSWORD" "secret" (ternary $r.targetSecret $v.secrets.existingSecret $restore) "key" (ternary "database-password" $v.secrets.databasePasswordKey $restore)) | nindent 6 }}
     volumeMounts:
+      - {name: scratch, mountPath: /tmp}
       - {name: stage, mountPath: /stage}
       - {name: attachments, mountPath: /files, readOnly: {{ not $restore }}}
       {{- if $v.configuration.customCAConfigMap }}
       - {name: ca, mountPath: /cert, readOnly: true}
       {{- end }}
 volumes:
+  - name: scratch
+    emptyDir: {sizeLimit: "128Mi"}
   - name: stage
     emptyDir: {sizeLimit: {{ $b.scratchSize | quote }}}
   - name: attachments

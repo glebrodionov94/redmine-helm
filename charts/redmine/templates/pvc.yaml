@@ -3,7 +3,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ include "redmine.fullname" . }}
+  name: {{ include "redmine.fullname" . | quote }}
   annotations:
     helm.sh/resource-policy: keep
     {{- with .Values.persistence.annotations }}

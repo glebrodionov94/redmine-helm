@@ -3,6 +3,12 @@ Recovery only. Inspect Job {{ include "redmine.fullname" . }}-restore before con
 {{- else }}
 Inspect the Redmine web pods in {{ .Release.Namespace }} and log in using the administrator credentials.
 kubectl -n {{ .Release.Namespace }} port-forward service/{{ include "redmine.fullname" . }} 8080:{{ .Values.service.port }}
+{{- if .Values.tests.enabled }}
+Check the HTTP Service with helm test {{ .Release.Name }} -n {{ .Release.Namespace }}
+{{- if and .Values.networkPolicy.enabled .Values.networkPolicy.from (not .Values.networkPolicy.allowHelmTest) }}
+Check that your ingress peers allow this test pod or enable networkPolicy.allowHelmTest.
+{{- end }}
+{{- end }}
 {{- if or (eq .Values.bootstrap.mode "disabled") (not .Values.bootstrap.initializeAdmin) }}
 WARNING! Ensure the factory password has been replaced before exposing Redmine.
 {{- end }}

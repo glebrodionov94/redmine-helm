@@ -3,7 +3,7 @@
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  name: {{ include "redmine.fullname" . }}
+  name: {{ include "redmine.fullname" . | quote }}
   labels:
     {{- include "redmine.labels" . | nindent 4 }}
 spec:

@@ -2,18 +2,26 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "redmine.fullname" . }}
+  name: {{ include "redmine.fullname" . | quote }}
   labels:
     {{- include "redmine.labels" . | nindent 4 }}
 spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
   {{- end }}
+  minReadySeconds: {{ .Values.rollout.minReadySeconds }}
+  progressDeadlineSeconds: {{ .Values.rollout.progressDeadlineSeconds }}
+  {{- $strategy := .Values.strategy }}
+  {{- if eq $strategy "Auto" }}
+    {{- $singleWriter := and .Values.persistence.enabled (not (has "ReadWriteMany" .Values.persistence.accessModes)) }}
+    {{- $strategy = ternary "Recreate" "RollingUpdate" $singleWriter }}
+  {{- end }}
   strategy:
-    {{- if eq .Values.strategy "Auto" }}
-    type: {{ ternary "Recreate" "RollingUpdate" (and .Values.persistence.enabled (not (has "ReadWriteMany" .Values.persistence.accessModes))) }}
-    {{- else }}
-    type: {{ .Values.strategy }}
+    type: {{ $strategy }}
+    {{- if eq $strategy "RollingUpdate" }}
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
     {{- end }}
   selector:
     matchLabels:
@@ -23,7 +31,8 @@ spec:
       labels:
         {{- include "redmine.selectorLabels" . | nindent 8 }}
       annotations:
-        redmine.io/config-hash: {{ toJson .Values | sha256sum | quote }}
+        # Changes in the pod spec already trigger rollouts. Track external inputs only.
+        redmine.io/config-hash: {{ .Values.configuration.revision | sha256sum | quote }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}

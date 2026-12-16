@@ -1,22 +1,40 @@
-{{- if and .Values.networkPolicy.enabled (not .Values.restore.enabled) }}
+{{- $np := .Values.networkPolicy -}}
+{{- if and (not .Values.restore.enabled) (or $np.enabled $np.egress.enabled) }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: {{ include "redmine.fullname" . }}
+  name: {{ include "redmine.fullname" . | quote }}
   labels:
     {{- include "redmine.labels" . | nindent 4 }}
 spec:
   podSelector:
     matchLabels:
       {{- include "redmine.selectorLabels" . | nindent 6 }}
-  policyTypes: [Ingress]
+  policyTypes:
+    {{- if $np.enabled }}
+    - Ingress
+    {{- end }}
+    {{- if $np.egress.enabled }}
+    - Egress
+    {{- end }}
+  {{- if $np.enabled }}
   ingress:
     - ports: [{protocol: TCP, port: 3000}]
       from:
-        {{- default (list (dict "podSelector" (dict))) .Values.networkPolicy.from | toYaml | nindent 8 }}
+        {{- default (list (dict "podSelector" (dict))) $np.from | toYaml | nindent 8 }}
+        {{- if and $np.from $np.allowHelmTest .Values.tests.enabled }}
+        - podSelector:
+            matchLabels:
+              {{- include "redmine.componentSelector" (dict "root" . "component" "test") | nindent 14 }}
+        {{- end }}
     {{- if .Values.monitoring.enabled }}
     - ports: [{protocol: TCP, port: 9394}]
       from:
-        {{- default (list (dict "podSelector" (dict))) .Values.networkPolicy.metricsFrom | toYaml | nindent 8 }}
+        {{- default (list (dict "podSelector" (dict))) $np.metricsFrom | toYaml | nindent 8 }}
     {{- end }}
+  {{- end }}
+  {{- if $np.egress.enabled }}
+  egress:
+    {{- toYaml $np.egress.rules | nindent 4 }}
+  {{- end }}
 {{- end }}

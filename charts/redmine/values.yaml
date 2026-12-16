@@ -1,9 +1,14 @@
+# -- Official web, migration, bootstrap and task image. A digest takes precedence over the tag.
 image:
   repository: docker.io/library/redmine
   tag: 6.1.7-trixie
   digest: ""
   pullPolicy: IfNotPresent
+
+# -- Existing registry Secret references, shared with every pod including hooks.
 imagePullSecrets: []
+
+# -- Images for optional extension sources, metrics and PostgreSQL backup or recovery.
 helpers:
   # Full Python includes git. Only needed with downloaded extensions.
   python: docker.io/library/python:3.13-trixie
@@ -11,11 +16,32 @@ helpers:
   aws: public.ecr.aws/aws-cli/aws-cli:2.27.49
   oras: ghcr.io/oras-project/oras:v1.3.0
   postgres: docker.io/library/postgres:17-trixie
+
+# -- Override the app label and default name suffix. Keep stable across upgrades.
 nameOverride: ""
+
+# -- Override the resource name stem, limited to 44 characters for CronJob suffixes.
 fullnameOverride: ""
+
+# -- Number of web pods when HPA is disabled. More than one needs shared RWX storage.
 replicaCount: 1
 # Set to Recreate for schema changes after stopping old writers.
 strategy: Auto
+# Only web pods drain. RollingUpdate uses one surge replica and zero unavailable.
+rollout:
+  minReadySeconds: 5
+  progressDeadlineSeconds: 1200
+  terminationGracePeriodSeconds: 60
+  drainSeconds: 5
+# Pre-create this account for pre-install Jobs. No API token is mounted.
+serviceAccountName: ""
+# A soft, per-release hostname constraint. Use explicit constraints for other layouts.
+spreadAcrossNodes: false
+# helm test makes an HTTP request through the ClusterIP without application secrets.
+tests:
+  enabled: true
+
+# -- External database. Set host before install. PostgreSQL, MySQL and SQL Server are supported.
 database:
   type: postgresql
   host: ""
@@ -30,17 +56,23 @@ database:
     plugins: true
     backoffLimit: 1
     activeDeadlineSeconds: 1200
+
+# -- Existing Secret name and key mappings. Keep the Rails key stable across releases.
 secrets:
   existingSecret: ""
   databasePasswordKey: database-password
   secretKeyBaseKey: secret-key-base
   adminPasswordKey: admin-password
+
+# -- External configuration.yml, custom trust roots and additional application variables.
 configuration:
   existingConfigMap: "" # configuration.yml
   existingSecret: "" # configuration.yml
   customCAConfigMap: "" # ca.crt
   extraEnv: []
   revision: "" # bump after an external Secret or ConfigMap change
+
+# -- Managed SMTP with STARTTLS. Use a Secret with username and password.
 smtp:
   enabled: false
   host: ""
@@ -48,6 +80,8 @@ smtp:
   domain: ""
   authentication: login
   existingSecret: "" # username, password
+
+# -- Pin plugins and themes by full Git commit or archive SHA256. See the chart README.
 extensions:
   plugins: []
   themes: []
@@ -58,11 +92,15 @@ extensions:
   s3:
     region: us-east-1
     endpoint: ""
+
+# -- Exact additional gem versions, an HTTPS mirror and an optional matching lockfile.
 gems:
   extra: []
   mirror: ""
   # Supply Gemfile.lock from the same Redmine build for frozen dependencies.
   lockConfigMap: ""
+
+# -- Apply Redmine and plugin settings in a hook after migrations. Keep secrets in plugins.json.
 bootstrap:
   mode: reconcile # disabled, bootstrap (only missing settings) or reconcile
   # Change only a factory-default admin password.
@@ -70,6 +108,8 @@ bootstrap:
   settings: {}
   pluginSettings: {}
   pluginSettingsSecret: "" # plugins.json, map of plugin IDs to setting objects
+
+# -- Verified LDAPS. Supply bindDN and password in the referenced Secret.
 ldap:
   enabled: false
   name: Directory
@@ -82,6 +122,8 @@ ldap:
   mailAttribute: mail
   onTheFly: false
   existingSecret: "" # bindDN and password
+
+# -- Keycloak via a pinned plugin. Set the HTTPS issuer, client ID and client-secret Secret.
 oidc:
   enabled: false
   issuer: ""
@@ -95,10 +137,14 @@ oidc:
     url: https://github.com/enricohuang/redmine_oidc.git
     ref: 3d3eaaf6c17cd37b861306938fe33baabdd7b690
     redmine: ">=6.1.0 <6.2.0"
+
+# -- Web Service. This port is also used by HTTPRoute and the Helm test.
 service:
   type: ClusterIP
   port: 80
   annotations: {}
+
+# -- Optional Ingress. Replace the example domain and configure TLS before exposure.
 ingress:
   enabled: false
   className: ""
@@ -107,10 +153,14 @@ ingress:
     - host: redmine.example.org
       paths: [{path: /, pathType: Prefix}]
   tls: []
+
+# -- Optional HTTPRoute. Requires Gateway API v1 and an existing parent Gateway.
 gatewayAPI:
   enabled: false
   parentRefs: []
   hostnames: []
+
+# -- Web attachments volume. Use an existing claim or keep the managed PVC on uninstall.
 persistence:
   enabled: true
   existingClaim: ""
@@ -118,46 +168,101 @@ persistence:
   accessModes: [ReadWriteOnce]
   size: 10Gi
   annotations: {}
+
+# -- Per Redmine container, including migration, bootstrap and maintenance processes.
 resources:
   requests: {cpu: 250m, memory: 512Mi}
   limits: {memory: 2Gi}
+# Per-container requests and limits. Size these for your archives and database.
+helperResources:
+  config:
+    requests: {cpu: 25m, memory: 32Mi}
+    limits: {memory: 128Mi}
+  extensions:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {memory: 512Mi}
+  transfer:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {memory: 512Mi}
+  postgres:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {memory: 512Mi}
+  metrics:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {memory: 128Mi}
+  test:
+    requests: {cpu: 25m, memory: 32Mi}
+    limits: {memory: 128Mi}
+
+# -- Pod defaults for the official image UID and GID, also applied to Jobs and test pods.
 podSecurityContext:
   runAsNonRoot: true
   runAsUser: 999
   runAsGroup: 999
   fsGroup: 999
   seccompProfile: {type: RuntimeDefault}
+
+# -- Container restrictions. Helpers additionally force a read-only root filesystem.
 securityContext:
   allowPrivilegeEscalation: false
   capabilities: {drop: [ALL]}
+
+# -- Web pod annotations. The redmine.io/config-hash key is reserved.
 podAnnotations: {}
+
+# -- Node labels required by every pod.
 nodeSelector: {}
+
+# -- Tolerations applied to every pod.
 tolerations: []
+
+# -- Web pod scheduling preferences and requirements.
 affinity: {}
+
+# -- Manual web placement rules. Leave empty when using spreadAcrossNodes.
 topologySpreadConstraints: []
+
+# -- Startup and readiness check /login. Liveness uses TCP to avoid database-driven restarts.
 probes:
   startup: {failureThreshold: 60, periodSeconds: 10, timeoutSeconds: 5}
   readiness: {periodSeconds: 10, timeoutSeconds: 5}
   liveness: {periodSeconds: 20, timeoutSeconds: 5}
+
+# -- Optional web pod ingress and egress. Requires a CNI that enforces NetworkPolicy.
 networkPolicy:
   enabled: false
   # When enabled, empty lists allow only clients in this namespace.
   from: []
   metricsFrom: []
+  # Explicitly grant the local release's Helm test pod access with custom peers.
+  allowHelmTest: false
+  # Independent of ingress. Applies to web pods including init and metrics.
+  # Specify every allowed destination, including cluster DNS and the database.
+  egress:
+    enabled: false
+    rules: []
+
+# -- Keep this many web replicas available during voluntary disruptions. Accepts percentages.
 podDisruptionBudget:
   enabled: false
   minAvailable: 1
+
+# -- CPU HPA. Requires CPU requests, resource metrics and shared RWX attachments.
 autoscaling:
   enabled: false
   minReplicas: 2
   maxReplicas: 5
   targetCPUUtilizationPercentage: 80
+
+# -- Optional per-pod HTTP metrics. ServiceMonitor needs the Prometheus Operator CRD.
 monitoring:
   enabled: false
   serviceMonitor:
     enabled: false
     labels: {}
     interval: 30s
+
+# -- UTC schedules for IMAP ticket intake and SCM sync. IMAP requires shared RWX storage.
 maintenance:
   imap:
     enabled: false
@@ -170,6 +275,8 @@ maintenance:
   scm:
     enabled: false
     schedule: "*/15 * * * *"
+
+# -- PostgreSQL and attachments to S3. Use a dedicated bucket prefix and RWX attachments.
 backup:
   enabled: false
   # PostgreSQL. Schedule in UTC. Use a distinct prefix per installation.
@@ -182,6 +289,8 @@ backup:
   existingSecret: "" # AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY
   scratchSize: 20Gi
   activeDeadlineSeconds: 7200
+
+# -- One-shot recovery into an empty database and claim. Use a new release and confirm explicitly.
 restore:
   # Renders ONLY an isolated recovery Job. Never enable on the live release.
   enabled: false

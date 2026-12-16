@@ -1,0 +1,13 @@
+# Disposable installation. Attachments are lost on replacement or rescheduling.
+# Supply an isolated database and an existing Secret in this namespace.
+database:
+  host: postgres.dev.svc.cluster.local
+  name: redmine_dev
+secrets:
+  existingSecret: redmine-dev
+persistence:
+  enabled: false
+strategy: Recreate
+rollout:
+  minReadySeconds: 0
+  drainSeconds: 0

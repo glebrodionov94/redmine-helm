@@ -15,10 +15,11 @@ Create an empty PostgreSQL database owned by the application user, and a Secret 
 ```bash
 helm repo add redmine https://raw.githubusercontent.com/glebrodionov94/redmine-helm/gh-pages
 helm repo update redmine
-helm upgrade --install redmine redmine/redmine --version 1.0.0 \
+helm upgrade --install redmine redmine/redmine --version 1.1.0 \
   --namespace redmine --wait --timeout 30m \
   --set database.host=postgres.database.svc.cluster.local \
   --set secrets.existingSecret=redmine-credentials
+helm test redmine -n redmine
 kubectl -n redmine port-forward service/redmine-redmine 8080:80
 ```
 
@@ -37,7 +38,13 @@ Sign in at http://localhost:8080 with the initial admin password. The bootstrap 
 | `ldap`, `oidc` | LDAPS with certificate verification and optional Keycloak login through pinned redmine_oidc. |
 | `persistence` | A 10 GiB RWO claim by default. Use RWX for multiple replicas, backup or IMAP. A managed claim has Helm's keep policy. |
 | `ingress`, `gatewayAPI` | External routing, both disabled initially. HTTPRoute requires Gateway API v1. |
-| `networkPolicy` | Optional inbound rules. The default peer is the local namespace when enabled. |
+| `networkPolicy` | Optional ingress. Empty peer lists allow the local namespace. Explicitly allow a Helm test through custom peers with `allowHelmTest`. |
+| `networkPolicy.egress` | Independent opt-in web pod allowlist. Include DNS and the database, plus every external dependency. |
+| `serviceAccountName` | An optional pre-existing account used by every role. Token automount is disabled. |
+| `resources`, `helperResources` | Redmine processes share one budget. Separate budgets cover configuration, extensions, transfers, PostgreSQL, metrics and the HTTP test. |
+| `strategy`, `rollout` | Auto selects Recreate on single-writer persistent storage. Web pods drain for 5 seconds within a 60-second termination grace period. |
+| `spreadAcrossNodes`, `topologySpreadConstraints` | Soft hostname spread using the release selector or custom placement rules. Choose one. |
+| `tests.enabled` | Render a Helm test pod. It checks /login on the HTTP Service without mounting application credentials. |
 | `autoscaling`, `podDisruptionBudget` | Optional CPU scaling and disruption budget. Use a metrics provider and RWX. |
 | `monitoring` | Probe /login and export availability and latency on port 9394. ServiceMonitor needs the Prometheus Operator CRD. |
 | `maintenance.imap`, `maintenance.scm` | Scheduled ticket ingestion and changeset sync. |

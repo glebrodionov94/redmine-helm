@@ -230,7 +230,27 @@
             "type": "object",
             "required": [
               "name"
-            ]
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "type": "string"
+              },
+              "valueFrom": {
+                "type": "object",
+                "minProperties": 1
+              }
+            },
+            "not": {
+              "required": [
+                "value",
+                "valueFrom"
+              ]
+            }
           }
         },
         "revision": {
@@ -527,7 +547,10 @@
           "maximum": 65535
         },
         "annotations": {
-          "type": "object"
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false,
@@ -547,7 +570,10 @@
           "type": "string"
         },
         "annotations": {
-          "type": "object"
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
         },
         "hosts": {
           "type": "array",
@@ -667,7 +693,10 @@
           "minLength": 1
         },
         "annotations": {
-          "type": "object"
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false,
@@ -690,10 +719,16 @@
       "type": "object"
     },
     "podAnnotations": {
-      "type": "object"
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
     },
     "nodeSelector": {
-      "type": "object"
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
     },
     "tolerations": {
       "type": "array",
@@ -797,13 +832,57 @@
           "items": {
             "type": "object"
           }
+        },
+        "allowHelmTest": {
+          "type": "boolean"
+        },
+        "egress": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "rules": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "to": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "minProperties": 1
+                    }
+                  },
+                  "ports": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "minProperties": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "rules"
+          ]
         }
       },
       "additionalProperties": false,
       "required": [
         "enabled",
         "from",
-        "metricsFrom"
+        "metricsFrom",
+        "allowHelmTest",
+        "egress"
       ]
     },
     "podDisruptionBudget": {
@@ -820,7 +899,7 @@
             },
             {
               "type": "string",
-              "pattern": "^[0-9]+%$"
+              "pattern": "^(100|[1-9]?[0-9])%$"
             }
           ]
         }
@@ -871,7 +950,10 @@
               "type": "boolean"
             },
             "labels": {
-              "type": "object"
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
             },
             "interval": {
               "type": "string",
@@ -1064,6 +1146,86 @@
     },
     "global": {
       "type": "object"
+    },
+    "rollout": {
+      "type": "object",
+      "properties": {
+        "minReadySeconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "progressDeadlineSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "terminationGracePeriodSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "drainSeconds": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "minReadySeconds",
+        "progressDeadlineSeconds",
+        "terminationGracePeriodSeconds",
+        "drainSeconds"
+      ]
+    },
+    "serviceAccountName": {
+      "type": "string",
+      "maxLength": 253,
+      "pattern": "^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$"
+    },
+    "spreadAcrossNodes": {
+      "type": "boolean"
+    },
+    "tests": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "enabled"
+      ]
+    },
+    "helperResources": {
+      "type": "object",
+      "properties": {
+        "config": {
+          "$ref": "#/definitions/helperBudget"
+        },
+        "extensions": {
+          "$ref": "#/definitions/helperBudget"
+        },
+        "transfer": {
+          "$ref": "#/definitions/helperBudget"
+        },
+        "postgres": {
+          "$ref": "#/definitions/helperBudget"
+        },
+        "metrics": {
+          "$ref": "#/definitions/helperBudget"
+        },
+        "test": {
+          "$ref": "#/definitions/helperBudget"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "config",
+        "extensions",
+        "transfer",
+        "postgres",
+        "metrics",
+        "test"
+      ]
     }
   },
   "additionalProperties": false,
@@ -1103,7 +1265,12 @@
     "monitoring",
     "maintenance",
     "backup",
-    "restore"
+    "restore",
+    "rollout",
+    "serviceAccountName",
+    "spreadAcrossNodes",
+    "tests",
+    "helperResources"
   ],
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
@@ -1238,7 +1405,30 @@
           }
         }
       ]
+    },
+    "helperBudget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requests",
+        "limits"
+      ],
+      "properties": {
+        "requests": {
+          "type": "object",
+          "required": [
+            "cpu",
+            "memory"
+          ]
+        },
+        "limits": {
+          "type": "object",
+          "required": [
+            "memory"
+          ]
+        }
+      }
     }
   },
-  "title": "Redmine chart 1.0"
+  "title": "Redmine chart 1.1"
 }
