@@ -19,7 +19,7 @@ pull() {
 }
 pull "$node" "$node_hash"
 kind create cluster --name chart-testing --image "$node" --wait 120s
-images=(library/postgres:17-trixie library/redmine:6.1.7-trixie library/python:3.13-slim-trixie library/python:3.13-trixie)
+images=(library/postgres:17-trixie library/redmine:6.1.7-trixie library/redmine:7.0.4-trixie library/python:3.13-slim-trixie library/python:3.13-trixie)
 preload() {
   local image=$1 registry ref
   for registry in mirror.gcr.io docker.io public.ecr.aws/docker; do

@@ -31,7 +31,7 @@ extensions:
       url: https://git.example.org/redmine/private_plugin.git
       ref: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
       existingSecret: git-readonly
-      redmine: ">=6.1.0 <6.2.0"
+      redmine: "=7.0.4"
     - name: license_plugin
       type: s3
       url: s3://plugins/license_plugin.zip
@@ -72,30 +72,34 @@ Outbound filtering is independent of ingress. The optional [egress overlay](../e
 
 The metrics sidecar exposes `redmine_http_up` and `redmine_http_duration_seconds` on port 9394 for the local login endpoint. These measure HTTP availability and elapsed time to headers. Add database and application instrumentation separately for deeper monitoring. Use IMAP only with a dedicated mailbox and a configured Redmine project. SCM tasks need repositories already accessible inside each pod. Schedules use UTC.
 
-## Upgrading from 1.0.0
+## Upgrading to Redmine 7
 
-1. Back up the database and attachments and keep the previous user values and Helm revision. Keep the existing release name, namespace, name overrides, Rails key and storage claim. This release keeps Redmine 6.1.7 and the existing selector. Expect a web rollout on the first upgrade.
-2. Use the original user overrides with new defaults. Avoid `--reuse-values` alone because it can omit new chart keys. Use strings in annotations and environment values. Remove duplicate names and chart-managed fields. S3 clients read AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and optional AWS_SESSION_TOKEN only. Set region and endpoint in the chart.
-3. Review quotas for helperResources and one additional web pod during a rolling update. The official entrypoint needs writable locations for Bundler and Rails. Helpers bypass that entrypoint and use a read-only root. The optional serviceAccountName must exist before Helm hooks run. The chart creates no RBAC bindings.
+Chart 2.0.0 changes the default application from 6.1.7 to 7.0.4. The official trixie image now uses Ruby 4.0, and Redmine 7 uses Rails 8.1. Keep the existing Secret, session key, release name, namespace and attachment claim. Follow the [Redmine upgrade guide](https://www.redmine.org/projects/redmine/wiki/RedmineUpgrade) and verify your database version against the [requirements](https://www.redmine.org/projects/redmine/wiki/RedmineInstall).
+
+The chart checks a fresh PostgreSQL installation and the upgrade from chart 1.1.0 with the pinned OIDC plugin. The plugin author lists Redmine 5 and 6. CI checks the login button, settings and a stored identity link on 7.0.4. Verify the complete sign-in and callback flow against your own provider before opening traffic. Keep a working local administrator account.
+
+1. Rehearse in isolation with copies of both the database and attachments. Check every plugin, theme, extra gem and custom configuration. Regenerate any external Gemfile.lock for the target image. Keep the old image, previous chart revision and user values available for recovery.
+2. Start with your user overrides and the new defaults. Remove the old image tag or select 7.0.4-trixie. Replace any image digest with the matching 7.0.4 digest or clear it. A digest takes precedence. Remove any copied OIDC version range limited to 6.1 after testing the new version. Avoid `--reuse-values`.
+3. If coming from chart 1.0.0, review the [1.1.0 release changes](https://github.com/glebrodionov94/redmine-helm/releases/tag/v1.1.0) for resource budgets, annotation types and AWS Secret keys.
 4. Render the intended release and review the diff. Substitute the current release, namespace and overrides. Check schema and plugin compatibility before the upgrade. A diff exit code of 1 means differences were found.
 
 ```bash
 helm repo update redmine
-helm template redmine redmine/redmine --version 1.1.0 -n redmine \
+helm template redmine redmine/redmine --version 2.0.0 -n redmine \
   -f values.yaml --is-upgrade --no-hooks | kubectl -n redmine diff -f -
-helm upgrade redmine redmine/redmine --version 1.1.0 -n redmine \
+helm upgrade redmine redmine/redmine --version 2.0.0 -n redmine \
   -f values.yaml --dry-run=server
 ```
 
-After reviewing the changes and preparing a recovery point, run the upgrade and check the Service.
+After reviewing the changes, pause GitOps and autoscaling, stop web writers, suspend scheduled tasks and wait for active jobs to finish. Take and verify a coordinated database and attachment backup. **Recreate alone cannot stop old writers before the pre-upgrade hook.** Run the upgrade in the maintenance window, then check login, projects, attachments and plugins before restoring traffic and schedules.
 
 ```bash
-helm upgrade redmine redmine/redmine --version 1.1.0 -n redmine \
+helm upgrade redmine redmine/redmine --version 2.0.0 -n redmine \
   -f values.yaml --wait --timeout 30m
 helm test redmine -n redmine
 ```
 
-Only changes to the pod template trigger a web rollout. Increment configuration.revision when rotating external data. For incompatible schema changes stop existing writers before running hooks. If the schema and plugin state remain compatible, use `helm history redmine -n redmine` and `helm rollback redmine REVISION -n redmine --wait --timeout 30m`. Otherwise restore the coordinated backup first. A rollback does not undo SQL or settings changes.
+Only changes to the pod template trigger a web rollout. Increment configuration.revision when rotating external data. If recovery is required after migration, keep writers stopped. Restore the pre-upgrade database and attachments together into isolated targets and validate with the previous chart, image, plugins and values before cutover. Helm rollback alone cannot undo schema or data changes.
 
 ## Database migrations and recovery
 

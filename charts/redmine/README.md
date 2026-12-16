@@ -1,6 +1,8 @@
 # Redmine Helm chart
 
-Deploy Redmine 6.1.7 with the Docker Official Image. Use an existing database, Secret and persistent volume. The chart has no subcharts. The default installation runs one web replica on a ClusterIP service.
+Deploy Redmine 7.0.4 with the Docker Official Image. Use an existing database, Secret and persistent volume. The chart has no subcharts. The default installation runs one web replica on a ClusterIP service.
+
+**Upgrading from 1.x** requires a maintenance window. Back up the database and attachments together, verify plugins with Redmine 7 and stop writers before the migration hook. Follow the [upgrade checklist](https://github.com/glebrodionov94/redmine-helm/blob/v2.0.0/docs/operations.md#upgrading-to-redmine-7).
 
 ## Install
 
@@ -15,7 +17,7 @@ Create an empty PostgreSQL database owned by the application user, and a Secret 
 ```bash
 helm repo add redmine https://raw.githubusercontent.com/glebrodionov94/redmine-helm/gh-pages
 helm repo update redmine
-helm upgrade --install redmine redmine/redmine --version 1.1.0 \
+helm upgrade --install redmine redmine/redmine --version 2.0.0 \
   --namespace redmine --wait --timeout 30m \
   --set database.host=postgres.database.svc.cluster.local \
   --set secrets.existingSecret=redmine-credentials
@@ -66,7 +68,7 @@ extensions:
       type: git
       url: https://github.com/enricohuang/redmine_oidc.git
       ref: 3d3eaaf6c17cd37b861306938fe33baabdd7b690
-      redmine: ">=6.1.0 <6.2.0"
+      redmine: "=7.0.4"
 ```
 
 This example installs the plugin only. When using the managed OIDC preset, remove the manual item to avoid a duplicate.

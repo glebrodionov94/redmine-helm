@@ -226,6 +226,14 @@ class Release(unittest.TestCase):
     def test_versions(self):
         meta = yaml.safe_load((chart / "Chart.yaml").read_text())
         version = meta["version"]
+        image = yaml.safe_load((chart / "values.yaml").read_text())["image"]
+        self.assertEqual(image["tag"], meta["appVersion"] + "-trixie")
+        official = image["repository"] + ":" + image["tag"]
+        self.assertEqual(official, "docker.io/library/redmine:7.0.4-trixie")
+        self.assertFalse(image["digest"])
+        self.assertIn({"name": "redmine", "image": official},
+                      yaml.safe_load(meta["annotations"]["artifacthub.io/images"]))
+        self.assertIn(official.removeprefix('docker.io/'), Path("tests/cluster.sh").read_text())
         argo = yaml.safe_load(Path("examples/argocd.yaml").read_text())
         _, flux = yaml.safe_load_all(Path("examples/flux.yaml").read_text())
         self.assertEqual(argo['spec']['source']['targetRevision'], 'v'+version)

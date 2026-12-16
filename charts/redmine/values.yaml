@@ -1,7 +1,7 @@
 # -- Official web, migration, bootstrap and task image. A digest takes precedence over the tag.
 image:
   repository: docker.io/library/redmine
-  tag: 6.1.7-trixie
+  tag: 7.0.4-trixie
   digest: ""
   pullPolicy: IfNotPresent
 
@@ -136,7 +136,8 @@ oidc:
     type: git
     url: https://github.com/enricohuang/redmine_oidc.git
     ref: 3d3eaaf6c17cd37b861306938fe33baabdd7b690
-    redmine: ">=6.1.0 <6.2.0"
+    # The chart checks the 7.0.4 login view and migration. Verify SSO with your IdP.
+    redmine: ">=6.1.0 <6.2.0 || =7.0.4"
 
 # -- Web Service. This port is also used by HTTPRoute and the Helm test.
 service:

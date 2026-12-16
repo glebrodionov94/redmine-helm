@@ -1,7 +1,7 @@
 apiVersion: v2
 name: redmine
-version: 1.1.0
-appVersion: "6.1.7"
+version: 2.0.0
+appVersion: "7.0.4"
 type: application
 kubeVersion: ">=1.27.0-0"
 description: Run the Docker Official Image for Redmine with pinned plugins, migrations, SSO and PostgreSQL backups.
@@ -17,12 +17,10 @@ maintainers:
 annotations:
   artifacthub.io/license: Apache-2.0
   artifacthub.io/changes: |
-    - kind: added
-      description: Helm HTTP test, configurable rollout and drain timing, helper budgets and opt-in web egress policy.
     - kind: changed
-      description: Separate runtime and extension templates, scoped storage credentials and read-only helper filesystems.
-    - kind: fixed
-      description: Keep web pods running on schedule-only changes and match placement rules to the Helm release.
+      description: Switch the default Docker Official Image from Redmine 6.1.7 to 7.0.4-trixie. Back up the database and attachments and stop writers before the upgrade.
+    - kind: added
+      description: Exercise the 6.1.7 to 7.0.4 upgrade with the pinned OIDC plugin and a persistent attachments volume.
   artifacthub.io/images: |
     - name: redmine
-      image: docker.io/library/redmine:6.1.7-trixie
+      image: docker.io/library/redmine:7.0.4-trixie

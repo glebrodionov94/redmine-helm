@@ -136,6 +136,21 @@ render('ha',*prod)
 docs=render('all',*prod,'-f','examples/integrations.yaml','-f','examples/keycloak.yaml','-f','examples/gateway.yaml','-f','tests/all.yaml')
 assert {'HorizontalPodAutoscaler','ServiceMonitor','PodDisruptionBudget','NetworkPolicy','HTTPRoute'} <= {x['kind'] for x in docs}
 assert len([x for x in docs if x['kind']=='CronJob'])==3
+
+for doc in docs:
+    spec = doc['spec']
+    if doc['kind'] == 'CronJob':
+        spec = spec['jobTemplate']['spec']
+    if doc['kind'] == 'Pod':
+        pod = spec
+    elif 'template' in spec:
+        pod = spec['template']['spec']
+    else:
+        continue
+    for container in pod['containers'] + pod.get('initContainers', []):
+        if container['name'] in ('prepare-config', 'redmine', 'migrate', 'bootstrap', 'imap', 'scm', 'http'):
+            assert container['image'] == 'docker.io/library/redmine:7.0.4-trixie'
+
 for d in docs:
     if d['kind'] not in ['Deployment','Job']:
         continue
@@ -151,7 +166,7 @@ render('unguarded',*recovery,error=True)
 render('empty',error=True)
 for arg in ['replicaCount=2','autoscaling.enabled=true','gatewayAPI.enabled=true','oidc.enabled=true','database.type=sqlite','smtp.enabled=true']:
     render(arg,*minimal,'--set',arg,error=True)
-render('incompatible',*minimal,'-f','examples/keycloak.yaml','--set','image.tag=7.0.4-trixie',error=True)
+render('incompatible',*minimal,'-f','examples/keycloak.yaml','--set','image.tag=7.1.0-trixie',error=True)
 
 for key in ('rollout.drainSeconds=60', 'rollout.minReadySeconds=1200',
             'podDisruptionBudget.enabled=true,podDisruptionBudget.minAvailable=2',

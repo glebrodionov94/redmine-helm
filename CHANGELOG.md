@@ -1,3 +1,11 @@
+# Redmine Helm 2.0.0
+
+- Change the default Docker Official Image to `docker.io/library/redmine:7.0.4-trixie`. This is a major application upgrade from 6.1.7.
+- Keep the existing image entrypoint, attachment PVC and Secret layout. Update the Argo CD and Flux examples.
+- Check fresh installation and upgrade from chart 1.1.0 with PostgreSQL, the pinned OIDC plugin and a saved attachment.
+
+**Before upgrading** review [the migration checklist](https://github.com/glebrodionov94/redmine-helm/blob/v2.0.0/docs/operations.md#upgrading-to-redmine-7). Rehearse with your plugins. Stop writers and back up the database and attachments before the pre-upgrade hook. Check custom image tags, digests and gem locks. Helm rollback alone cannot revert database migrations.
+
 # Redmine Helm 1.1.0
 
 The application stays on the official Redmine 6.1.7-trixie image. Existing Deployment selectors and attachment claim names are unchanged.

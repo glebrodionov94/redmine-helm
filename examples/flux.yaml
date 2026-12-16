@@ -14,7 +14,7 @@ spec:
   chart:
     spec:
       chart: redmine
-      version: "1.1.0"
+      version: "2.0.0"
       sourceRef: {kind: HelmRepository, name: redmine}
   values:
     database: {host: postgres.database.svc.cluster.local}
