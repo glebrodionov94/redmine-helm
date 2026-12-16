@@ -4,6 +4,44 @@ entries:
   - annotations:
       artifacthub.io/changes: |
         - kind: added
+          description: Helm HTTP test, configurable rollout and drain timing, helper budgets and opt-in web egress policy.
+        - kind: changed
+          description: Separate runtime and extension templates, scoped storage credentials and read-only helper filesystems.
+        - kind: fixed
+          description: Keep web pods running on schedule-only changes and match placement rules to the Helm release.
+      artifacthub.io/images: |
+        - name: redmine
+          image: docker.io/library/redmine:6.1.7-trixie
+      artifacthub.io/license: Apache-2.0
+    apiVersion: v2
+    appVersion: 6.1.7
+    created: "2026-12-16T21:53:01.221316539Z"
+    description: Run the Docker Official Image for Redmine with pinned plugins, migrations,
+      SSO and PostgreSQL backups.
+    digest: 40564293dc62de747be9f9b4732fa9c90ab55417b07db4c99946caaeae39d722
+    home: https://github.com/glebrodionov94/redmine-helm
+    icon: https://raw.githubusercontent.com/docker-library/docs/969091c4c590befe236a71d4a7bce5823fff020d/redmine/logo.png
+    keywords:
+    - redmine
+    - issue-tracking
+    - gitops
+    - project-management
+    kubeVersion: '>=1.27.0-0'
+    maintainers:
+    - name: glebrodionov94
+      url: https://github.com/glebrodionov94
+    name: redmine
+    sources:
+    - https://github.com/glebrodionov94/redmine-helm
+    - https://github.com/docker-library/redmine
+    type: application
+    urls:
+    - redmine-1.1.0.tgz
+    - https://github.com/glebrodionov94/redmine-helm/releases/download/v1.1.0/redmine-1.1.0.tgz
+    version: 1.1.0
+  - annotations:
+      artifacthub.io/changes: |
+        - kind: added
           description: Pinned plugins and themes, migration and settings hooks, LDAP and Keycloak integration.
         - kind: added
           description: PostgreSQL and attachment recovery, monitoring, HA and scheduled maintenance.
@@ -13,7 +51,7 @@ entries:
       artifacthub.io/license: Apache-2.0
     apiVersion: v2
     appVersion: 6.1.7
-    created: "2026-12-16T21:09:12.705925995Z"
+    created: "2026-12-16T21:53:01.218700776Z"
     description: Run the Docker Official Image for Redmine with pinned plugins, migrations,
       SSO and PostgreSQL backups.
     digest: cb352e4281a9139b8c6e20f34e344f78132480fabc00bc2818ebaee848a07fff
@@ -37,4 +75,4 @@ entries:
     - redmine-1.0.0.tgz
     - https://github.com/glebrodionov94/redmine-helm/releases/download/v1.0.0/redmine-1.0.0.tgz
     version: 1.0.0
-generated: "2026-12-16T21:09:12.704897948Z"
+generated: "2026-12-16T21:53:01.217283414Z"
