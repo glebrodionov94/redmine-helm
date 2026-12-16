@@ -1,0 +1,9 @@
+.DS_Store
+*.tgz
+*.swp
+*.pyc
+__pycache__/
+dist/
+rendered.yaml
+*.local.yaml
+.env
