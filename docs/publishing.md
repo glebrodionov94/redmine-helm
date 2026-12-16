@@ -14,4 +14,8 @@ Check that the public index and release package are downloadable first. Register
 
 Alternatively, configure repository Actions secrets ARTIFACTHUB_API_KEY_ID and ARTIFACTHUB_API_KEY_SECRET from your own Artifact Hub account. Run Register Helm repository on Artifact Hub once from main. Do not send API keys in chat, issues or commits. The workflow adds a user-owned repository. If using an organization, register via its dashboard instead.
 
-For publisher verification, set the GitHub Actions variable ARTIFACTHUB_REPOSITORY_ID to the assigned repository UUID and rerun Verify Redmine. The workflow writes artifacthub-repo.yml beside index.yaml. Do not guess this identifier or register a second copy of the same chart.
+## Publisher verification
+
+This repository is registered. Keep its public repository ID in the root artifacthub-repo.yml. The release workflow copies that file next to index.yaml on gh-pages and checks the public Artifact Hub API for the matching ID and verified publisher flag. The optional GitHub Actions variable ARTIFACTHUB_REPOSITORY_ID overrides the file, including for forks. A fork needs its own registration and ID. Never reuse the upstream ID.
+
+Artifact Hub processes HTTP Helm repositories after a change to the index beyond its generated timestamp. A warning from the publisher check can mean that indexing is still pending. Consult the repository card before attempting registration again.

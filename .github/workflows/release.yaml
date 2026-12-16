@@ -82,3 +82,36 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+  publisher:
+    needs: publish
+    if: github.repository == 'glebrodionov94/redmine-helm'
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 7
+    steps:
+      - name: Verify the published ID and check the public Artifact Hub listing
+        run: |
+          set -euo pipefail
+          url="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/gh-pages"
+          metadata=$(curl -fsSL --max-time 15 --retry 3 "$url/artifacthub-repo.yml")
+          id=$(printf '%s\n' "$metadata" | awk -F'"' '/^repositoryID:/ {print $2}')
+          [[ "$id" =~ ^[0-9a-fA-F-]{36}$ ]]
+          echo "Published repository ID $id"
+          for delay in 0 30 60 90; do
+            sleep "$delay"
+            if ! curl --max-time 15 -fsSG 'https://artifacthub.io/api/v1/repositories/search' --data-urlencode "url=$url" -o repos.json; then
+              continue
+            fi
+            entry=$(jq -c --arg id "$id" '.[] | select(.repository_id == $id and .kind == 0)' repos.json)
+            if [[ -z "$entry" ]]; then
+              echo "Waiting for a matching Helm repository"
+              continue
+            fi
+            jq '{name,url,repository_id,verified_publisher,last_tracking_ts,last_tracking_errors}' <<<"$entry"
+            if jq -e '.verified_publisher == true' <<<"$entry" >/dev/null; then
+              name=$(jq -r '.name' <<<"$entry")
+              echo "Verified publisher: https://artifacthub.io/packages/helm/$name/redmine" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "::warning::Repository metadata is published. Artifact Hub has not confirmed verification yet."

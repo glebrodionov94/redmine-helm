@@ -29,10 +29,14 @@ else
 fi
 cp "packages/$package" site/
 helm repo index site
+# Keep the release asset as a second URL for the identical package.
+sed -i -E "s|^( +)- (redmine-([0-9]+\\.[0-9]+\\.[0-9]+)\\.tgz)$|\\1- \\2\\n\\1- https://github.com/$GITHUB_REPOSITORY/releases/download/v\\3/\\2|" site/index.yaml
 touch site/.nojekyll
 if [[ -n "${ARTIFACTHUB_REPOSITORY_ID:-}" ]]; then
   [[ "$ARTIFACTHUB_REPOSITORY_ID" =~ ^[a-fA-F0-9-]{36}$ ]]
   printf 'repositoryID: "%s"\n' "$ARTIFACTHUB_REPOSITORY_ID" >site/artifacthub-repo.yml
+elif [[ "$GITHUB_REPOSITORY" == "glebrodionov94/redmine-helm" ]]; then
+  cp artifacthub-repo.yml site/artifacthub-repo.yml
 fi
 printf '<h1>Redmine Helm</h1><p><a href="index.yaml">Helm index</a> · <a href="https://github.com/%s">Installation guide</a></p>\n' "$GITHUB_REPOSITORY" >site/index.html
 git -C site add -f -- .nojekyll index.* redmine-*.tgz
