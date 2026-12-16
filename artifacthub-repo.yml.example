@@ -1,0 +1,4 @@
+# After registering this Helm repository in Artifact Hub, add the ID from the
+# Artifact Hub control panel and publish this file as artifacthub-repo.yml
+# in the gh-pages branch next to index.yaml to become a Verified publisher.
+repositoryID: "REPLACE_WITH_ARTIFACT_HUB_REPOSITORY_ID"

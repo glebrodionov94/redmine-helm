@@ -52,6 +52,7 @@ k create secret generic redmine-keycloak --from-literal=client-secret="$(openssl
 deploy -f examples/keycloak.yaml
 k exec deploy/ci-redmine -c redmine -- sh -ec 'test -f plugins/redmine_oidc/init.rb && grep -Fx ok files/ci-check'
 k exec deploy/pg -- psql -U redmine -Atc "select count(*) from settings where name='plugin_redmine_oidc'" | grep -Fx 1
+bash tests/rehearse.sh "$ns"
 helm uninstall ci -n "$ns"
 k get pvc ci-redmine
 kubectl delete namespace "$ns" --wait=false

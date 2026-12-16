@@ -1,0 +1,28 @@
+name: Register Helm repository on Artifact Hub
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        required: true
+        default: glebrodionov94-redmine
+        description: Globally unique Artifact Hub repository name
+permissions:
+  contents: read
+jobs:
+  register:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate index and register this user repository once
+        env:
+          AH_ID: ${{ secrets.ARTIFACTHUB_API_KEY_ID }}
+          AH_SECRET: ${{ secrets.ARTIFACTHUB_API_KEY_SECRET }}
+          AH_NAME: ${{ inputs.name }}
+        run: |
+          test -n "$AH_ID" && test -n "$AH_SECRET" || { echo "Set both Artifact Hub repository secrets first"; exit 1; }
+          url="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/gh-pages"
+          curl -fsSL "$url/index.yaml" | grep -q 'name: redmine'
+          jq -n --arg name "$AH_NAME" --arg url "$url" '{kind:0,name:$name,display_name:"Redmine Helm",url:$url}' > request.json
+          curl --fail-with-body --silent --show-error https://artifacthub.io/api/v1/repositories/user \
+            -H "X-API-KEY-ID: $AH_ID" -H "X-API-KEY-SECRET: $AH_SECRET" \
+            -H 'Content-Type: application/json' --data-binary @request.json

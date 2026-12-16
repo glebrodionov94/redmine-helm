@@ -1,0 +1,84 @@
+name: Publish verified chart
+on:
+  workflow_call:
+concurrency:
+  group: publish-redmine
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+      pages: write
+    outputs:
+      pages: ${{ steps.pages.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v3.22.2
+      - name: Create release and public Helm index
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ARTIFACTHUB_REPOSITORY_ID: ${{ vars.ARTIFACTHUB_REPOSITORY_ID }}
+        run: bash scripts/release.sh
+      - name: Check public Helm repository
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          url="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/gh-pages"
+          for delay in 1 5 10 20 30 60; do
+            sleep "$delay"
+            if helm show chart redmine --repo "$url" --version "$VERSION"; then exit 0; fi
+          done
+          exit 1
+      - name: Check Pages publishing source
+        id: pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1; then
+            gh api "repos/$GITHUB_REPOSITORY/pages" -X POST -f build_type=workflow >/dev/null 2>&1 || true
+          fi
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>/dev/null || true)" == workflow ]]; then
+            echo "enabled=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "::warning::Select GitHub Actions under Settings > Pages to also serve the index via github.io"
+          fi
+      - if: steps.pages.outputs.enabled == 'true'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: public
+      - name: Publish OCI and verify the download
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CHART: ${{ steps.release.outputs.package }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          echo "$GH_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          url="oci://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts"
+          mkdir oci-check
+          if ! helm pull "$url/redmine" --version "$VERSION" -d oci-check 2>/dev/null; then
+            helm push "$CHART" "$url"
+            helm pull "$url/redmine" --version "$VERSION" -d oci-check
+          fi
+          cmp "$CHART" "oci-check/$(basename "$CHART")"
+  deploy:
+    needs: publish
+    if: needs.publish.outputs.pages == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
