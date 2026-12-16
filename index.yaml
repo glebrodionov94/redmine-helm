@@ -1,0 +1,39 @@
+apiVersion: v1
+entries:
+  redmine:
+  - annotations:
+      artifacthub.io/changes: |
+        - kind: added
+          description: Pinned plugins and themes, migration and settings hooks, LDAP and Keycloak integration.
+        - kind: added
+          description: PostgreSQL and attachment recovery, monitoring, HA and scheduled maintenance.
+      artifacthub.io/images: |
+        - name: redmine
+          image: docker.io/library/redmine:6.1.7-trixie
+      artifacthub.io/license: Apache-2.0
+    apiVersion: v2
+    appVersion: 6.1.7
+    created: "2026-12-16T20:58:06.983447807Z"
+    description: Run the Docker Official Image for Redmine with pinned plugins, migrations,
+      SSO and PostgreSQL backups.
+    digest: cb352e4281a9139b8c6e20f34e344f78132480fabc00bc2818ebaee848a07fff
+    home: https://github.com/glebrodionov94/redmine-helm
+    icon: https://raw.githubusercontent.com/docker-library/docs/969091c4c590befe236a71d4a7bce5823fff020d/redmine/logo.png
+    keywords:
+    - redmine
+    - issue-tracking
+    - gitops
+    - project-management
+    kubeVersion: '>=1.27.0-0'
+    maintainers:
+    - name: glebrodionov94
+      url: https://github.com/glebrodionov94
+    name: redmine
+    sources:
+    - https://github.com/glebrodionov94/redmine-helm
+    - https://github.com/docker-library/redmine
+    type: application
+    urls:
+    - redmine-1.0.0.tgz
+    version: 1.0.0
+generated: "2026-12-16T20:58:06.980370862Z"
