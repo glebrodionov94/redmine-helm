@@ -48,4 +48,7 @@ jobs:
         with:
           version: v3.22.2
       - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          install_only: true
+      - run: bash tests/cluster.sh
       - run: bash tests/kind.sh
